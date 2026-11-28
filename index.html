@@ -168,7 +168,8 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   background:var(--bg);box-sizing:border-box}
 .tx-full[hidden]{display:none}
 /* apertura e chiusura: solo opacity e transform, veloci */
-.tx-full{transition:opacity .2s ease-out, transform .22s cubic-bezier(.2,.9,.25,1);will-change:opacity,transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+/* il padding segue la tastiera in modo morbido, invece di scattare quando ha finito di aprirsi o chiudersi */
+.tx-full{transition:opacity .2s ease-out, transform .22s cubic-bezier(.2,.9,.25,1), padding .28s cubic-bezier(.2,.9,.25,1);will-change:opacity,transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .tx-full.tx-entra{opacity:0;transform:translateY(16px) scale(.985);transition:none}
 .tx-full.tx-esce{opacity:0;transform:translateY(10px) scale(.99);transition:opacity .16s ease-in, transform .17s ease-in;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.tx-full,.tx-full.tx-esce{transition:none}}
@@ -181,8 +182,6 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   color:var(--text);background:var(--surface-solid);border:1px solid var(--accent-soft);border-radius:14px;padding:14px 16px;outline:0}
 .tx-full-ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 html.tx-aperto,html.tx-aperto body{overflow:hidden;overscroll-behavior:none}
-/* invisibile, non rimossa: niente ricalcolo della pagina (e niente salti) quando si apre o si chiude */
-html.tx-aperto body>*:not(.tx-full){visibility:hidden!important}
 .tx-recuperata{display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--warn,#d97706)}
 textarea.tx-flash{box-shadow:0 0 0 3px var(--accent-soft)!important;border-color:var(--accent)!important}
 nav.tabs.grab .tab{cursor:grabbing}
@@ -2008,16 +2007,16 @@ let attesa = 0;
 new MutationObserver(() => { if(!attesa) attesa = setTimeout(() => { attesa = 0; preparaTutti(); }, 16); })
   .observe(document.documentElement, {childList:true, subtree:true});
 
-/* Pagina sotto: mentre l'editor è aperto viene nascosta (CSS html.tx-aperto), così non scorre, non riceve
-   tocchi e il telefono non deve tenerla disegnata in memoria. Fissare il body con position:fixed su una
-   pagina lunga piena di trasparenze faceva chiudere Safari su iPhone dopo qualche apertura. */
+/* Pagina sotto: resta com'è (l'editor è opaco e la copre); si blocca solo lo scorrimento (CSS html.tx-aperto).
+   Non si nasconde né si fissa: nasconderla dava un lampo su iPhone, fissare il body con position:fixed su una
+   pagina lunga piena di trasparenze faceva chiudere Safari dopo qualche apertura. */
 function blocca(){
   document.documentElement.classList.add('tx-aperto');
 }
 function sblocca(){
   if(!document.documentElement.classList.contains('tx-aperto')) return;
   document.documentElement.classList.remove('tx-aperto');
-  window.scrollTo(0, scrollSalvato);
+  if(Math.abs(window.scrollY - scrollSalvato) > 1) window.scrollTo(0, scrollSalvato); // solo se iPhone l'ha spostata
 }
 
 /* editor alto quanto lo spazio visibile sopra la tastiera */
@@ -2099,6 +2098,7 @@ function apri(t){
   editor.classList.remove('tx-esce', 'tx-ferma');
   editor.classList.add('tx-entra');
   editor.hidden = false;
+  blocca();
   adatta();
   // il focus va dato dentro lo stesso tocco, altrimenti su iPhone la tastiera non si apre
   ta.focus({preventScroll:true});
@@ -2106,7 +2106,6 @@ function apri(t){
   ta.scrollTop = ta.scrollHeight;
   void editor.offsetWidth; // fa partire la transizione dallo stato iniziale
   editor.classList.remove('tx-entra');
-  setTimeout(() => { if(giro === animazione && !editor.hidden) blocca(); }, DURATA_APRI);
 }
 function chiudi(){
   if(!editor || editor.hidden || editor.classList.contains('tx-esce') || editor.classList.contains('tx-ferma')) return;
