@@ -176,6 +176,7 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   color:var(--text);background:var(--surface-solid);border:1px solid var(--accent-soft);border-radius:14px;padding:14px 16px;outline:0}
 .tx-full-ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 html.tx-aperto,html.tx-aperto body{overflow:hidden;overscroll-behavior:none}
+html.tx-aperto body>*:not(.tx-full){display:none!important}
 .tx-recuperata{display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--warn,#d97706)}
 textarea.tx-flash{box-shadow:0 0 0 3px var(--accent-soft)!important;border-color:var(--accent)!important}
 nav.tabs.grab .tab{cursor:grabbing}
@@ -1998,16 +1999,14 @@ let attesa = 0;
 new MutationObserver(() => { if(!attesa) attesa = requestAnimationFrame(() => { attesa = 0; preparaTutti(); }); })
   .observe(document.documentElement, {childList:true, subtree:true});
 
-/* pagina sotto bloccata (su iPhone overflow:hidden non basta: si fissa il body e si ricorda lo scorrimento) */
+/* Pagina sotto: mentre l'editor è aperto viene nascosta (CSS html.tx-aperto), così non scorre, non riceve
+   tocchi e il telefono non deve tenerla disegnata in memoria. Fissare il body con position:fixed su una
+   pagina lunga piena di trasparenze faceva chiudere Safari su iPhone dopo qualche apertura. */
 function blocca(){
   scrollSalvato = window.scrollY;
-  const b = document.body.style;
-  b.position = 'fixed'; b.top = (-scrollSalvato) + 'px'; b.left = '0'; b.right = '0'; b.width = '100%';
   document.documentElement.classList.add('tx-aperto');
 }
 function sblocca(){
-  const b = document.body.style;
-  b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = '';
   document.documentElement.classList.remove('tx-aperto');
   window.scrollTo(0, scrollSalvato);
 }
