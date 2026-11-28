@@ -168,7 +168,7 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   background:var(--bg);box-sizing:border-box}
 .tx-full[hidden]{display:none}
 /* apertura e chiusura: solo opacity e transform, veloci */
-.tx-full{transition:opacity .2s ease-out, transform .22s cubic-bezier(.2,.9,.25,1)}
+.tx-full{transition:opacity .2s ease-out, transform .22s cubic-bezier(.2,.9,.25,1);will-change:opacity,transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .tx-full.tx-entra{opacity:0;transform:translateY(16px) scale(.985);transition:none}
 .tx-full.tx-esce{opacity:0;transform:translateY(10px) scale(.99);transition:opacity .16s ease-in, transform .17s ease-in;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.tx-full,.tx-full.tx-esce{transition:none}}
@@ -181,7 +181,8 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   color:var(--text);background:var(--surface-solid);border:1px solid var(--accent-soft);border-radius:14px;padding:14px 16px;outline:0}
 .tx-full-ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 html.tx-aperto,html.tx-aperto body{overflow:hidden;overscroll-behavior:none}
-html.tx-aperto body>*:not(.tx-full){display:none!important}
+/* invisibile, non rimossa: niente ricalcolo della pagina (e niente salti) quando si apre o si chiude */
+html.tx-aperto body>*:not(.tx-full){visibility:hidden!important}
 .tx-recuperata{display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--warn,#d97706)}
 textarea.tx-flash{box-shadow:0 0 0 3px var(--accent-soft)!important;border-color:var(--accent)!important}
 nav.tabs.grab .tab{cursor:grabbing}
@@ -2004,7 +2005,7 @@ function prepara(t){
 }
 function preparaTutti(){ document.querySelectorAll('textarea:not([data-tx-pronto]):not(.tx-full-ta)').forEach(prepara); }
 let attesa = 0;
-new MutationObserver(() => { if(!attesa) attesa = requestAnimationFrame(() => { attesa = 0; preparaTutti(); }); })
+new MutationObserver(() => { if(!attesa) attesa = setTimeout(() => { attesa = 0; preparaTutti(); }, 16); })
   .observe(document.documentElement, {childList:true, subtree:true});
 
 /* Pagina sotto: mentre l'editor è aperto viene nascosta (CSS html.tx-aperto), così non scorre, non riceve
@@ -2023,7 +2024,8 @@ function sblocca(){
 // Lo sfondo copre sempre tutto lo schermo (anche dietro la barra trasparente sopra la tastiera);
 // il contenuto sta nella parte visibile, sopra la tastiera.
 function adatta(){
-  if(!editor || editor.hidden) return;
+  // durante la chiusura l'editor resta fermo: la tastiera che si chiude non deve farlo saltare
+  if(!editor || editor.hidden || editor.classList.contains('tx-esce') || editor.classList.contains('tx-ferma')) return;
   const vv = window.visualViewport, alto = vv ? vv.offsetTop : 0, visibile = vv ? vv.height : innerHeight;
   const sotto = Math.max(0, innerHeight - alto - visibile);
   editor.style.setProperty('--tx-alto', alto + 'px');
@@ -2094,7 +2096,7 @@ function apri(t){
   // telefono); la pagina sotto si nasconde solo a animazione finita, così non si vede uno "scatto".
   const giro = ++animazione;
   if(!document.documentElement.classList.contains('tx-aperto')) scrollSalvato = window.scrollY;
-  editor.classList.remove('tx-esce');
+  editor.classList.remove('tx-esce', 'tx-ferma');
   editor.classList.add('tx-entra');
   editor.hidden = false;
   adatta();
@@ -2107,12 +2109,23 @@ function apri(t){
   setTimeout(() => { if(giro === animazione && !editor.hidden) blocca(); }, DURATA_APRI);
 }
 function chiudi(){
-  if(!editor || editor.hidden || editor.classList.contains('tx-esce')) return;
+  if(!editor || editor.hidden || editor.classList.contains('tx-esce') || editor.classList.contains('tx-ferma')) return;
   const giro = ++animazione;
+  editor.classList.add('tx-ferma'); // blocca la posizione prima che la tastiera inizi a chiudersi
   editor.querySelector('textarea').blur();
-  sblocca(); // la pagina ricompare subito sotto, mentre l'editor svanisce
-  editor.classList.add('tx-esce');
-  setTimeout(() => { if(giro === animazione){ editor.hidden = true; editor.classList.remove('tx-esce'); } }, DURATA_CHIUDI);
+  sblocca();
+  // la pagina sotto viene ridisegnata mentre l'editor è ancora pieno; la dissolvenza parte al fotogramma dopo
+  // (al più tardi dopo 50 ms: se l'app va in background i fotogrammi si fermano e l'editor resterebbe lì)
+  let partita = false;
+  const via = () => {
+    if(partita || giro !== animazione) return;
+    partita = true;
+    editor.classList.remove('tx-ferma');
+    editor.classList.add('tx-esce');
+    setTimeout(() => { if(giro === animazione){ editor.hidden = true; editor.classList.remove('tx-esce'); } }, DURATA_CHIUDI);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(via));
+  setTimeout(via, 50);
   const o = originale();
   if(o){
     o.style.height = 'auto'; o.style.height = Math.max(o.scrollHeight + 2, 60) + 'px';
