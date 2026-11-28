@@ -153,22 +153,29 @@ nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
 nav.tabs.grab{cursor:grabbing;user-select:none}
 /* campi di testo a tutto schermo (solo telefono) */
-.tx-espandi{position:fixed;z-index:150;width:34px;height:34px;display:grid;place-items:center;padding:0;border-radius:10px;cursor:pointer;
-  color:var(--accent);background:var(--surface-solid);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);box-shadow:var(--shadow)}
-.tx-espandi svg{width:17px;height:17px}
-.tx-full{position:fixed;left:0;right:0;top:0;height:100%;z-index:300;display:flex;flex-direction:column;gap:10px;
-  padding:calc(10px + env(safe-area-inset-top,0px)) max(12px, env(safe-area-inset-right,0px)) 10px max(12px, env(safe-area-inset-left,0px));
+.tx-wrap{position:relative;display:block}
+.tx-espandi{display:none}
+@media (max-width:760px){
+  /* sotto i 16px iPhone ingrandisce la pagina quando si tocca un campo */
+  input,textarea,select{font-size:16px!important}
+  .tx-wrap>textarea{padding-right:46px!important}
+  .tx-espandi{position:absolute;top:6px;right:6px;z-index:2;width:34px;height:34px;display:grid;place-items:center;padding:0;border-radius:10px;cursor:pointer;
+    color:var(--accent);background:var(--surface-solid);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+  .tx-espandi svg{width:17px;height:17px}
+}
+.tx-full{position:fixed;left:0;right:0;top:0;height:100%;z-index:2147483000;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;
+  padding:calc(24px + env(safe-area-inset-top,0px)) max(14px, env(safe-area-inset-right,0px)) 12px max(14px, env(safe-area-inset-left,0px));
   background:var(--bg);box-sizing:border-box}
-.tx-full-hd{display:flex;align-items:flex-start;gap:10px}
-.tx-full-t{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tx-riduci{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;cursor:pointer;
-  font:inherit;font-size:14px;font-weight:700;color:#06140c;background:var(--accent);border:0}
+.tx-full[hidden]{display:none}
+.tx-full-hd{display:flex;align-items:center;gap:10px}
+.tx-full-t{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tx-riduci{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;cursor:pointer;
+  font:inherit;font-size:15px;font-weight:700;color:#06140c;background:var(--accent);border:0}
 .tx-riduci svg{width:16px;height:16px}
-.tx-full-ta{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;font:inherit;font-size:16px;line-height:1.5;
-  color:var(--text);background:var(--surface-solid);border:1px solid var(--accent-soft);border-radius:14px;padding:12px 14px;outline:0}
+.tx-full-ta{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;font:inherit;font-size:17px!important;line-height:1.5;overscroll-behavior:contain;
+  color:var(--text);background:var(--surface-solid);border:1px solid var(--accent-soft);border-radius:14px;padding:14px 16px;outline:0}
 .tx-full-ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-html.tx-aperto,html.tx-aperto body{overflow:hidden}
-.tx-full[hidden],.tx-espandi[hidden]{display:none}
+html.tx-aperto,html.tx-aperto body{overflow:hidden;overscroll-behavior:none}
 textarea.tx-flash{box-shadow:0 0 0 3px var(--accent-soft)!important;border-color:var(--accent)!important}
 nav.tabs.grab .tab{cursor:grabbing}
 .tab{position:relative;z-index:1;border:0;background:none;padding:10px 16px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);
@@ -1938,9 +1945,10 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(moveInd);
 
 <script type="text/plain" data-pagina>
 /* ===== Campi di testo a tutto schermo (solo telefono) =====
-   Toccando un campo di testo compare l'icona "ingrandisci": apre il testo in un editor grande che occupa
-   lo schermo sopra la tastiera. Quello che si scrive va subito nel campo originale (stessi eventi "input"),
-   quindi salvataggi e avvisi di "non salvato" funzionano come sempre. "Riduci" torna alla vista normale. */
+   Su telefono ogni campo di testo ha nell'angolo l'icona "ingrandisci": apre il testo in un editor grande,
+   alto quanto lo spazio sopra la tastiera, con la pagina sotto bloccata. Quello che si scrive va subito nel
+   campo originale (stessi eventi "input"), quindi salvataggi e avvisi funzionano come sempre.
+   "Riduci" torna alla vista normale. */
 (function(){
 "use strict";
 const mobile = matchMedia('(max-width:760px)');
@@ -1948,13 +1956,13 @@ const CHIAVI = ['data-ta','data-tb','data-risp','data-prop','data-f','id'];
 const SVG = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC_APRI = SVG('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>');
 const IC_RIDUCI = SVG('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>');
-let btn = null, campo = null, editor = null, orig = null, chiave = null;
+let editor = null, orig = null, chiave = null, scrollSalvato = 0;
 
 function selettore(t){
   for(const k of CHIAVI){ const v = t.getAttribute(k); if(v) return 'textarea[' + k + '="' + CSS.escape(v) + '"]'; }
   return null;
 }
-// La pagina può ridisegnare le schede: ritrova lo stesso campo dal suo attributo.
+// La pagina può ridisegnare le schede mentre l'editor è aperto: ritrova lo stesso campo dal suo attributo.
 function originale(){
   if(orig && orig.isConnected) return orig;
   orig = chiave ? document.querySelector(chiave) : null;
@@ -1967,35 +1975,41 @@ function titoloDi(t){
   return testo.length > 140 ? testo.slice(0,139) + '…' : testo;
 }
 
-/* icona vicino al campo che ha il focus */
-function posiziona(){
-  if(!btn || !campo) return;
-  const r = campo.getBoundingClientRect(), vv = window.visualViewport;
-  const top = r.top + 6, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
-  if(r.bottom < 0 || top > bottom - 30){ btn.hidden = true; return; }
-  btn.hidden = false;
-  btn.style.top = Math.max(6, top) + 'px';
-  btn.style.left = Math.min(innerWidth - 42, r.right - 40) + 'px';
+/* icona fissata nell'angolo di ogni campo: il campo viene messo in un contenitore che la tiene al suo posto */
+function prepara(t){
+  if(t.dataset.txPronto || t.closest('.tx-full')) return;
+  t.dataset.txPronto = '1';
+  const w = document.createElement('span'); w.className = 'tx-wrap';
+  t.parentNode.insertBefore(w, t); w.appendChild(t);
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'tx-espandi'; b.innerHTML = IC_APRI;
+  b.setAttribute('aria-label', 'Scrivi a tutto schermo'); b.title = 'Scrivi a tutto schermo';
+  b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); apri(t); });
+  w.appendChild(b);
 }
-function mostraIcona(t){
-  campo = t;
-  if(!btn){
-    btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'tx-espandi'; btn.innerHTML = IC_APRI;
-    btn.setAttribute('aria-label', 'Scrivi a tutto schermo'); btn.title = 'Scrivi a tutto schermo';
-    // il tocco sull'icona non deve togliere il focus al campo (la tastiera resta aperta)
-    btn.addEventListener('pointerdown', e => e.preventDefault());
-    btn.addEventListener('mousedown', e => e.preventDefault());
-    btn.addEventListener('click', () => { if(campo) apri(campo); });
-    document.body.appendChild(btn);
-  }
-  posiziona();
-}
-function nascondiIcona(){ if(btn) btn.hidden = true; campo = null; }
+function preparaTutti(){ document.querySelectorAll('textarea:not([data-tx-pronto]):not(.tx-full-ta)').forEach(prepara); }
+let attesa = 0;
+new MutationObserver(() => { if(!attesa) attesa = requestAnimationFrame(() => { attesa = 0; preparaTutti(); }); })
+  .observe(document.documentElement, {childList:true, subtree:true});
+preparaTutti();
 
-/* editor a tutto schermo, alto quanto lo spazio sopra la tastiera */
+/* pagina sotto bloccata (su iPhone overflow:hidden non basta: si fissa il body e si ricorda lo scorrimento) */
+function blocca(){
+  scrollSalvato = window.scrollY;
+  const b = document.body.style;
+  b.position = 'fixed'; b.top = (-scrollSalvato) + 'px'; b.left = '0'; b.right = '0'; b.width = '100%';
+  document.documentElement.classList.add('tx-aperto');
+}
+function sblocca(){
+  const b = document.body.style;
+  b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = '';
+  document.documentElement.classList.remove('tx-aperto');
+  window.scrollTo(0, scrollSalvato);
+}
+
+/* editor alto quanto lo spazio visibile sopra la tastiera */
 function adatta(){
-  if(!editor) return;
+  if(!editor || editor.hidden) return;
   const vv = window.visualViewport;
   editor.style.top = (vv ? vv.offsetTop : 0) + 'px';
   editor.style.height = (vv ? vv.height : innerHeight) + 'px';
@@ -2004,7 +2018,8 @@ function apri(t){
   orig = t; chiave = selettore(t);
   if(!editor){
     editor = document.createElement('div');
-    editor.className = 'tx-full'; editor.setAttribute('role','dialog'); editor.setAttribute('aria-modal','true');
+    editor.className = 'tx-full'; editor.hidden = true;
+    editor.setAttribute('role','dialog'); editor.setAttribute('aria-modal','true');
     editor.innerHTML = '<div class="tx-full-hd"><div class="tx-full-t"></div><button type="button" class="tx-riduci">' + IC_RIDUCI + '<span>Riduci</span></button></div><textarea class="tx-full-ta" aria-label="Testo"></textarea>';
     const ta = editor.querySelector('textarea');
     ta.addEventListener('input', () => {
@@ -2014,44 +2029,39 @@ function apri(t){
     });
     editor.querySelector('.tx-riduci').addEventListener('click', chiudi);
     editor.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.stopPropagation(); chiudi(); } });
+    // trascinare fuori dal testo non deve muovere niente (niente "rimbalzo" della pagina sotto)
+    editor.addEventListener('touchmove', e => { if(!e.target.closest('.tx-full-ta')) e.preventDefault(); }, {passive:false});
     document.body.appendChild(editor);
   }
   const ta = editor.querySelector('textarea');
   editor.querySelector('.tx-full-t').textContent = titoloDi(t);
   ta.placeholder = t.getAttribute('placeholder') || '';
   ta.value = t.value;
-  nascondiIcona();
-  editor.hidden = false; document.documentElement.classList.add('tx-aperto');
+  blocca();
+  editor.hidden = false;
   adatta();
-  // il focus va dato dentro lo stesso tocco, altrimenti su iPhone la tastiera si chiude
+  // il focus va dato dentro lo stesso tocco, altrimenti su iPhone la tastiera non si apre
   ta.focus({preventScroll:true});
   const fine = ta.value.length; try{ ta.setSelectionRange(fine, fine); }catch(e){}
+  ta.scrollTop = ta.scrollHeight;
 }
 function chiudi(){
   if(!editor || editor.hidden) return;
   editor.querySelector('textarea').blur();
-  editor.hidden = true; document.documentElement.classList.remove('tx-aperto');
+  editor.hidden = true;
+  sblocca();
   const o = originale();
   if(o){
     o.style.height = 'auto'; o.style.height = Math.max(o.scrollHeight + 2, 60) + 'px';
-    o.scrollIntoView({block:'center'});
+    const r = o.getBoundingClientRect();
+    if(r.top < 80 || r.bottom > innerHeight - 40) o.scrollIntoView({block:'center'});
     o.classList.add('tx-flash'); setTimeout(() => o.classList.remove('tx-flash'), 900);
   }
   orig = null; chiave = null;
 }
-
-document.addEventListener('focusin', e => {
-  const t = e.target;
-  if(!mobile.matches || !(t instanceof HTMLTextAreaElement) || t.closest('.tx-full')) return;
-  mostraIcona(t);
-});
-document.addEventListener('focusout', e => {
-  if(e.target === campo) setTimeout(() => { if(document.activeElement !== campo) nascondiIcona(); }, 150);
-});
-addEventListener('scroll', posiziona, {passive:true, capture:true});
-addEventListener('resize', () => { posiziona(); adatta(); });
-if(window.visualViewport){ visualViewport.addEventListener('resize', () => { posiziona(); adatta(); }); visualViewport.addEventListener('scroll', () => { posiziona(); adatta(); }); }
-mobile.addEventListener && mobile.addEventListener('change', () => { if(!mobile.matches){ nascondiIcona(); chiudi(); } });
+if(window.visualViewport){ visualViewport.addEventListener('resize', adatta); visualViewport.addEventListener('scroll', adatta); }
+addEventListener('resize', adatta);
+mobile.addEventListener && mobile.addEventListener('change', () => { if(!mobile.matches) chiudi(); });
 })();
 
 /* ===== Barre delle sezioni (nav.tabs): scorrimento orizzontale con rotella e trascinamento ===== */
