@@ -163,8 +163,8 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
     color:var(--accent);background:var(--surface-solid);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
   .tx-espandi svg{width:17px;height:17px}
 }
-.tx-full{position:fixed;left:0;right:0;top:0;height:100%;z-index:2147483000;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;
-  padding:calc(24px + env(safe-area-inset-top,0px)) max(14px, env(safe-area-inset-right,0px)) 12px max(14px, env(safe-area-inset-left,0px));
+.tx-full{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;
+  padding:calc(24px + env(safe-area-inset-top,0px) + var(--tx-alto,0px)) max(14px, env(safe-area-inset-right,0px)) calc(12px + var(--tx-sotto,0px)) max(14px, env(safe-area-inset-left,0px));
   background:var(--bg);box-sizing:border-box}
 .tx-full[hidden]{display:none}
 .tx-full-hd{display:flex;align-items:center;gap:10px}
@@ -176,6 +176,7 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   color:var(--text);background:var(--surface-solid);border:1px solid var(--accent-soft);border-radius:14px;padding:14px 16px;outline:0}
 .tx-full-ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 html.tx-aperto,html.tx-aperto body{overflow:hidden;overscroll-behavior:none}
+.tx-recuperata{display:block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--warn,#d97706)}
 textarea.tx-flash{box-shadow:0 0 0 3px var(--accent-soft)!important;border-color:var(--accent)!important}
 nav.tabs.grab .tab{cursor:grabbing}
 .tab{position:relative;z-index:1;border:0;background:none;padding:10px 16px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);
@@ -1980,7 +1981,12 @@ function prepara(t){
   if(t.dataset.txPronto || t.closest('.tx-full')) return;
   t.dataset.txPronto = '1';
   const w = document.createElement('span'); w.className = 'tx-wrap';
+  // i margini passano al contenitore, così l'icona sta esattamente nell'angolo del campo
+  const cs = getComputedStyle(t);
+  w.style.marginTop = cs.marginTop; w.style.marginBottom = cs.marginBottom;
+  t.style.marginTop = '0'; t.style.marginBottom = '0';
   t.parentNode.insertBefore(w, t); w.appendChild(t);
+  recupera(t);
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'tx-espandi'; b.innerHTML = IC_APRI;
   b.setAttribute('aria-label', 'Scrivi a tutto schermo'); b.title = 'Scrivi a tutto schermo';
@@ -1991,7 +1997,6 @@ function preparaTutti(){ document.querySelectorAll('textarea:not([data-tx-pronto
 let attesa = 0;
 new MutationObserver(() => { if(!attesa) attesa = requestAnimationFrame(() => { attesa = 0; preparaTutti(); }); })
   .observe(document.documentElement, {childList:true, subtree:true});
-preparaTutti();
 
 /* pagina sotto bloccata (su iPhone overflow:hidden non basta: si fissa il body e si ricorda lo scorrimento) */
 function blocca(){
@@ -2008,12 +2013,53 @@ function sblocca(){
 }
 
 /* editor alto quanto lo spazio visibile sopra la tastiera */
+// Lo sfondo copre sempre tutto lo schermo (anche dietro la barra trasparente sopra la tastiera);
+// il contenuto sta nella parte visibile, sopra la tastiera.
 function adatta(){
   if(!editor || editor.hidden) return;
-  const vv = window.visualViewport;
-  editor.style.top = (vv ? vv.offsetTop : 0) + 'px';
-  editor.style.height = (vv ? vv.height : innerHeight) + 'px';
+  const vv = window.visualViewport, alto = vv ? vv.offsetTop : 0, visibile = vv ? vv.height : innerHeight;
+  const sotto = Math.max(0, innerHeight - alto - visibile);
+  editor.style.setProperty('--tx-alto', alto + 'px');
+  editor.style.setProperty('--tx-sotto', sotto + 'px');
 }
+
+/* Bozze sul telefono: il testo dei campi principali si conserva sul dispositivo mentre si scrive, così una
+   ricarica della pagina (o dell'app) non lo perde. Si cancella quando si preme il pulsante che lo salva
+   o quando il campo contiene già quel testo. Non sostituisce il salvataggio vero. */
+const K_BOZZA = 'green-bozza:';
+const CHIAVI_BOZZA = ['data-ta','data-tb','data-risp','data-prop'];
+function chiaveBozza(t){
+  if(t.id === 'newIdea') return K_BOZZA + 'newIdea';
+  for(const k of CHIAVI_BOZZA){ const v = t.getAttribute(k); if(v) return K_BOZZA + k + ':' + v; }
+  return null;
+}
+const lsGet = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } };
+const lsSet = (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+function ricorda(t){
+  const k = chiaveBozza(t); if(!k) return;
+  const b = lsGet(k);
+  if(t.value === (b ? b.base : t.defaultValue)) return lsSet(k, null);
+  lsSet(k, {testo:t.value, base: b ? b.base : t.defaultValue, quando:Date.now()});
+}
+function recupera(t){
+  const k = chiaveBozza(t); if(!k) return;
+  const b = lsGet(k); if(!b) return;
+  if(Date.now() - b.quando > 14 * 864e5){ lsSet(k, null); return; }
+  if(t.value === b.testo) return; // la pagina l'ha già rimesso (ridisegno): la bozza resta finché non si salva
+  if(t.value !== b.base){ lsSet(k, null); return; } // il campo è cambiato altrove: la bozza non vale più
+  t.value = b.testo;
+  t.dispatchEvent(new Event('input', {bubbles:true}));
+  const n = document.createElement('span'); n.className = 'tx-recuperata'; n.textContent = 'Bozza recuperata: premi Salva per salvarla';
+  t.parentNode.appendChild(n);
+}
+document.addEventListener('input', e => { if(e.target instanceof HTMLTextAreaElement && !e.target.classList.contains('tx-full-ta')) ricorda(e.target); });
+// il pulsante di salvataggio vicino al campo chiude la bozza (se il salvataggio fallisce il testo resta nel campo)
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-salva-risp], [data-salva-prop], [data-bact="save"], [data-bact="create"], [data-ritira-risp], [data-act="save"], .btn.primary');
+  if(!b) return;
+  const box = b.closest('.an-risp, .an-prop, .answer, .modal, .q, .card');
+  if(box) box.querySelectorAll('textarea').forEach(t => { const k = chiaveBozza(t); if(k) setTimeout(() => lsSet(k, null), 0); });
+}, true);
 function apri(t){
   orig = t; chiave = selettore(t);
   if(!editor){
@@ -2062,6 +2108,7 @@ function chiudi(){
 if(window.visualViewport){ visualViewport.addEventListener('resize', adatta); visualViewport.addEventListener('scroll', adatta); }
 addEventListener('resize', adatta);
 mobile.addEventListener && mobile.addEventListener('change', () => { if(!mobile.matches) chiudi(); });
+preparaTutti(); // dopo le dichiarazioni sopra (bozze comprese)
 })();
 
 /* ===== Barre delle sezioni (nav.tabs): scorrimento orizzontale con rotella e trascinamento ===== */
