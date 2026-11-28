@@ -1,5 +1,5 @@
 // Cache della sola pagina (mai i dati, che arrivano da api.github.com): rete prima, copia se offline.
-const C = 'roadmap-1795890786238';
+const C = 'roadmap-1795891130180';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png']))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

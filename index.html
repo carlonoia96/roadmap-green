@@ -167,6 +167,11 @@ nav.tabs.grab{cursor:grabbing;user-select:none}
   padding:calc(24px + env(safe-area-inset-top,0px) + var(--tx-alto,0px)) max(14px, env(safe-area-inset-right,0px)) calc(12px + var(--tx-sotto,0px)) max(14px, env(safe-area-inset-left,0px));
   background:var(--bg);box-sizing:border-box}
 .tx-full[hidden]{display:none}
+/* apertura e chiusura: solo opacity e transform, veloci */
+.tx-full{transition:opacity .2s ease-out, transform .22s cubic-bezier(.2,.9,.25,1)}
+.tx-full.tx-entra{opacity:0;transform:translateY(16px) scale(.985);transition:none}
+.tx-full.tx-esce{opacity:0;transform:translateY(10px) scale(.99);transition:opacity .16s ease-in, transform .17s ease-in;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.tx-full,.tx-full.tx-esce{transition:none}}
 .tx-full-hd{display:flex;align-items:center;gap:10px}
 .tx-full-t{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tx-riduci{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;cursor:pointer;
@@ -833,7 +838,8 @@ span.an-cella{display:inline-block;cursor:default}
 .pwa-logo{width:64px;height:64px;margin:0 auto 4px;border-radius:16px;background:url(icon-192.png) center/cover,linear-gradient(135deg,#4ade80,#16a34a)}
 /* app aperta dalla schermata Home: lascia libera la barra di stato dell'iPhone */
 @media (display-mode: standalone){
-  body{padding-top:env(safe-area-inset-top, 0px)}
+  /* un po' sotto la barra di stato: iOS sfoca la fascia appena sotto */
+  body{padding-top:calc(env(safe-area-inset-top, 0px) + 14px)}
   .nv-top{top:calc(12px + env(safe-area-inset-top, 0px))!important}
   .nv-bar{margin-top:env(safe-area-inset-top, 0px)}
   .fab{bottom:calc(16px + env(safe-area-inset-bottom, 0px))!important}
@@ -1958,7 +1964,9 @@ const CHIAVI = ['data-ta','data-tb','data-risp','data-prop','data-f','id'];
 const SVG = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const IC_APRI = SVG('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>');
 const IC_RIDUCI = SVG('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>');
-let editor = null, orig = null, chiave = null, scrollSalvato = 0;
+let editor = null, orig = null, chiave = null, scrollSalvato = 0, animazione = 0;
+const lento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DURATA_APRI = lento ? 0 : 220, DURATA_CHIUDI = lento ? 0 : 170;
 
 function selettore(t){
   for(const k of CHIAVI){ const v = t.getAttribute(k); if(v) return 'textarea[' + k + '="' + CSS.escape(v) + '"]'; }
@@ -2003,10 +2011,10 @@ new MutationObserver(() => { if(!attesa) attesa = requestAnimationFrame(() => { 
    tocchi e il telefono non deve tenerla disegnata in memoria. Fissare il body con position:fixed su una
    pagina lunga piena di trasparenze faceva chiudere Safari su iPhone dopo qualche apertura. */
 function blocca(){
-  scrollSalvato = window.scrollY;
   document.documentElement.classList.add('tx-aperto');
 }
 function sblocca(){
+  if(!document.documentElement.classList.contains('tx-aperto')) return;
   document.documentElement.classList.remove('tx-aperto');
   window.scrollTo(0, scrollSalvato);
 }
@@ -2082,19 +2090,29 @@ function apri(t){
   editor.querySelector('.tx-full-t').textContent = titoloDi(t);
   ta.placeholder = t.getAttribute('placeholder') || '';
   ta.value = t.value;
-  blocca();
+  // Animazione: l'editor entra (dissolvenza e leggero scorrimento, solo opacity/transform: fluido anche su
+  // telefono); la pagina sotto si nasconde solo a animazione finita, così non si vede uno "scatto".
+  const giro = ++animazione;
+  if(!document.documentElement.classList.contains('tx-aperto')) scrollSalvato = window.scrollY;
+  editor.classList.remove('tx-esce');
+  editor.classList.add('tx-entra');
   editor.hidden = false;
   adatta();
   // il focus va dato dentro lo stesso tocco, altrimenti su iPhone la tastiera non si apre
   ta.focus({preventScroll:true});
   const fine = ta.value.length; try{ ta.setSelectionRange(fine, fine); }catch(e){}
   ta.scrollTop = ta.scrollHeight;
+  void editor.offsetWidth; // fa partire la transizione dallo stato iniziale
+  editor.classList.remove('tx-entra');
+  setTimeout(() => { if(giro === animazione && !editor.hidden) blocca(); }, DURATA_APRI);
 }
 function chiudi(){
-  if(!editor || editor.hidden) return;
+  if(!editor || editor.hidden || editor.classList.contains('tx-esce')) return;
+  const giro = ++animazione;
   editor.querySelector('textarea').blur();
-  editor.hidden = true;
-  sblocca();
+  sblocca(); // la pagina ricompare subito sotto, mentre l'editor svanisce
+  editor.classList.add('tx-esce');
+  setTimeout(() => { if(giro === animazione){ editor.hidden = true; editor.classList.remove('tx-esce'); } }, DURATA_CHIUDI);
   const o = originale();
   if(o){
     o.style.height = 'auto'; o.style.height = Math.max(o.scrollHeight + 2, 60) + 'px';
