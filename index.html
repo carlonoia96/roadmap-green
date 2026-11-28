@@ -2026,13 +2026,27 @@ function sblocca(){
 /* editor alto quanto lo spazio visibile sopra la tastiera */
 // Lo sfondo copre sempre tutto lo schermo (anche dietro la barra trasparente sopra la tastiera);
 // il contenuto sta nella parte visibile, sopra la tastiera.
-function adatta(){
-  // durante la chiusura l'editor resta fermo: la tastiera che si chiude non deve farlo saltare
-  if(!editor || chiuso() || editor.classList.contains('tx-esce') || editor.classList.contains('tx-ferma')) return;
+// L'altezza della tastiera si ricorda (anche fra un avvio e l'altro): all'apertura l'editor nasce già della
+// misura giusta e la tastiera sale sotto senza che il riquadro si muova. iPhone comunica l'altezza a pezzi
+// mentre la tastiera sale: inseguirla faceva rimpicciolire il riquadro a scatti.
+const K_TASTIERA = 'green-tx-tastiera';
+const touch = matchMedia('(pointer: coarse)').matches;
+let tastiera = 0, inApertura = false;
+try{ tastiera = +localStorage.getItem(K_TASTIERA) || 0; }catch(e){}
+function misura(){
   const vv = window.visualViewport, alto = vv ? vv.offsetTop : 0, visibile = vv ? vv.height : innerHeight;
-  const sotto = Math.max(0, innerHeight - alto - visibile);
+  return {alto, sotto: Math.max(0, innerHeight - alto - visibile)};
+}
+function imposta(alto, sotto){
   editor.style.setProperty('--tx-alto', alto + 'px');
   editor.style.setProperty('--tx-sotto', sotto + 'px');
+}
+function adatta(){
+  // durante apertura e chiusura l'editor resta fermo (la tastiera si sta muovendo)
+  if(!editor || chiuso() || inApertura || editor.classList.contains('tx-esce')) return;
+  const m = misura();
+  if(m.sotto > 120 && Math.abs(m.sotto - tastiera) > 2){ tastiera = m.sotto; try{ localStorage.setItem(K_TASTIERA, String(Math.round(tastiera))); }catch(e){} }
+  imposta(m.alto, m.sotto);
 }
 
 /* Bozze sul telefono: il testo dei campi principali si conserva sul dispositivo mentre si scrive, così una
@@ -2095,40 +2109,35 @@ function apri(t){
   editor.querySelector('.tx-full-t').textContent = titoloDi(t);
   ta.placeholder = t.getAttribute('placeholder') || '';
   ta.value = t.value;
-  // Animazione: l'editor entra (dissolvenza e leggero scorrimento, solo opacity/transform: fluido anche su
-  // telefono); la pagina sotto si nasconde solo a animazione finita, così non si vede uno "scatto".
+  // Animazione: l'editor entra con una dissolvenza (solo opacity/transform, fluida anche su telefono),
+  // già alto quanto lo spazio sopra la tastiera che sta per aprirsi.
   const giro = ++animazione;
   if(!document.documentElement.classList.contains('tx-aperto')) scrollSalvato = window.scrollY;
-  editor.classList.remove('tx-esce', 'tx-ferma');
-  editor.classList.add('tx-entra');
+  editor.classList.remove('tx-esce');
+  editor.classList.add('tx-entra'); // niente transizioni: la misura iniziale si applica di colpo, invisibile
+  const m = misura();
+  imposta(m.alto, m.sotto > 120 ? m.sotto : (touch ? (tastiera || Math.round(innerHeight * 0.42)) : m.sotto));
   editor.classList.remove('tx-chiuso'); editor.removeAttribute('aria-hidden');
   blocca();
-  adatta();
   // il focus va dato dentro lo stesso tocco, altrimenti su iPhone la tastiera non si apre
   ta.focus({preventScroll:true});
   const fine = ta.value.length; try{ ta.setSelectionRange(fine, fine); }catch(e){}
   ta.scrollTop = ta.scrollHeight;
   void editor.offsetWidth; // fa partire la transizione dallo stato iniziale
   editor.classList.remove('tx-entra');
+  // a tastiera ferma si controlla la misura vera (prima volta, tastiera diversa, nessuna tastiera)
+  inApertura = true;
+  setTimeout(() => { if(giro === animazione){ inApertura = false; adatta(); } }, 650);
 }
 function chiudi(){
-  if(!editor || chiuso() || editor.classList.contains('tx-esce') || editor.classList.contains('tx-ferma')) return;
+  if(!editor || chiuso() || editor.classList.contains('tx-esce')) return;
   const giro = ++animazione;
-  editor.classList.add('tx-ferma'); // blocca la posizione prima che la tastiera inizi a chiudersi
+  inApertura = false;
+  // la dissolvenza parte subito, insieme alla tastiera che scende; il riquadro resta fermo
+  editor.classList.add('tx-esce');
   editor.querySelector('textarea').blur();
   sblocca();
-  // la pagina sotto viene ridisegnata mentre l'editor è ancora pieno; la dissolvenza parte al fotogramma dopo
-  // (al più tardi dopo 50 ms: se l'app va in background i fotogrammi si fermano e l'editor resterebbe lì)
-  let partita = false;
-  const via = () => {
-    if(partita || giro !== animazione) return;
-    partita = true;
-    editor.classList.remove('tx-ferma');
-    editor.classList.add('tx-esce');
-    setTimeout(() => { if(giro === animazione){ editor.classList.add('tx-chiuso'); editor.classList.remove('tx-esce'); editor.setAttribute('aria-hidden','true'); } }, DURATA_CHIUDI);
-  };
-  requestAnimationFrame(() => requestAnimationFrame(via));
-  setTimeout(via, 50);
+  setTimeout(() => { if(giro === animazione){ editor.classList.add('tx-chiuso'); editor.classList.remove('tx-esce'); editor.setAttribute('aria-hidden','true'); } }, DURATA_CHIUDI);
   const o = originale();
   if(o){
     o.style.height = 'auto'; o.style.height = Math.max(o.scrollHeight + 2, 60) + 'px';
