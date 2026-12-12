@@ -561,7 +561,8 @@ footer code{font-size:12px}
 }
 </style>
 <style>
-/* Roadmap Green — stili della sezione Analisi. Usa le variabili e i componenti di brainstorming.html. */
+/* Roadmap Green — stili delle sezioni di fase (Analisi, Architettura) e del passaggio tra le fasi.
+   Usa le variabili e i componenti di brainstorming.html. */
 
 /* ---------- ingressi e barra delle fasi ---------- */
 .pill-btn{cursor:pointer;color:inherit;font:inherit;font-size:13px;font-weight:600;transition:transform .2s,border-color .2s}
@@ -572,6 +573,9 @@ footer code{font-size:12px}
 .step.here .n{box-shadow:0 0 0 5px var(--accent-soft),0 8px 22px -8px var(--accent)}
 .step.here .t{color:var(--accent)}
 .step.arrivo .n{animation:anArrivo .9s cubic-bezier(.2,.8,.2,1)}
+/* fase non ancora iniziata: lucchetto, non cliccabile */
+.step.locked{opacity:.62;cursor:not-allowed}
+.step.locked .n svg.i{width:15px;height:15px}
 @keyframes anArrivo{0%{transform:scale(.6)}55%{transform:scale(1.25)}100%{transform:none}}
 
 /* ---------- animazione di passaggio di fase ---------- */
@@ -581,7 +585,7 @@ footer code{font-size:12px}
   transform-origin:left center;transform:scaleX(0);border-radius:0 3px 3px 0}
 #phaseFx.on{display:block}
 
-body.in-analisi .fab{display:none}
+body.in-sezione .fab{display:none}
 
 /* ---------- testata ---------- */
 .an-hero .phase-card h2{margin-bottom:4px}
@@ -681,6 +685,13 @@ a.an-term:hover{border-bottom-style:solid}
 .an-home-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));flex:none;box-shadow:0 10px 30px -10px var(--accent)}
 .an-home-t{flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px}
 .an-home-t span{font-size:13px;color:var(--muted)}
+.fase-home{margin-bottom:22px;display:flex;flex-direction:column;gap:12px}
+.an-home .btn{display:inline-flex;align-items:center;gap:6px}
+.fase-home .an-home{margin-bottom:0}
+/* fase chiusa o non in corso: riquadro compatto e neutro */
+.an-home.piccolo{padding:10px 16px;background:var(--surface);border-color:var(--border)}
+.an-home.piccolo .an-home-ic{width:34px;height:34px;border-radius:11px;box-shadow:none;opacity:.85}
+.an-home.piccolo .an-home-t b{font-size:14px}
 
 /* ---------- questionario ---------- */
 .an-gruppo{margin-bottom:22px}
@@ -811,6 +822,43 @@ span.an-cella{display:inline-block;cursor:default}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .an-prop-hd,:root:not([data-theme="light"]) .an-prop summary{color:#a78bfa}}
 :root[data-theme="dark"] .an-prop-hd,:root[data-theme="dark"] .an-prop summary{color:#a78bfa}
 
+/* ---------- sezione Architettura (Fase 3) ---------- */
+.an-badge.ar-st-decisa{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.an-badge.ar-st-in_valutazione{color:var(--info);background:color-mix(in srgb,var(--info) 13%,transparent);border-color:transparent}
+.an-badge.ar-st-da_valutare{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent);border-color:transparent}
+.an-parte.ar-sc.st-decisa{border-top-color:var(--accent)}
+.an-parte.ar-sc.st-in_valutazione{border-top-color:var(--info)}
+.an-parte.ar-sc.st-da_valutare{border-top-color:var(--warn)}
+.an-parte.ar-sc .an-parte-n{font-size:13.5px;line-height:1.45;color:var(--text)}
+.an-parte.ar-sc .an-parte-ft{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ar-vincoli{padding:14px 16px}
+.an-chip.ar-dchip{--c:#a855f7}
+.ar-schede{display:flex;flex-direction:column;gap:16px}
+.ar-scheda{padding:18px 20px;min-width:0}
+.ar-dom{margin:6px 0 0;color:var(--muted);font-size:14px}
+.ar-sintesi{margin:10px 0 0;font-weight:600}
+.ar-dec{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:12px 14px;border-radius:14px;
+  background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.ar-dec>svg.i{color:var(--accent);flex:none;margin-top:2px}
+.ar-dec b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:3px}
+.ar-dec span{font-size:14px;line-height:1.5}
+.ar-ctx p{margin:10px 0 0;font-size:14px;line-height:1.55}
+.ar-conf{margin-top:16px;min-width:0}
+.ar-conf h6{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+/* sul telefono la tabella scorre di lato senza allargare la pagina */
+.ar-conf-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:12px;max-width:100%}
+.ar-tab{border-collapse:collapse;font-size:13px;min-width:560px;width:100%}
+.ar-tab th,.ar-tab td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);line-height:1.45}
+.ar-tab thead th{background:var(--surface-2);font-size:12.5px;position:sticky;top:0}
+.ar-tab tbody th{font-weight:600;color:var(--muted);min-width:130px}
+.ar-tab tr:last-child th,.ar-tab tr:last-child td{border-bottom:0}
+.ar-tab .on{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.ar-tab thead th.on{color:var(--accent)}
+.ar-tab th small{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--accent);margin-top:2px}
+.ar-tab th small svg.i{width:12px;height:12px}
+.ar-nota{margin:6px 2px 0;font-size:12px;color:var(--faint)}
+#architettura .an-el{scroll-margin-top:84px}
+
 </style>
 <style>
 .app-bar{position:relative;z-index:30;display:flex;align-items:center;gap:8px;min-width:0;
@@ -909,6 +957,7 @@ span.an-cella{display:inline-block;cursor:default}
   <footer>Sola lettura · i dati vivono in <code>brainstorming/data.js</code> e si aggiornano parlando con Claude</footer>
   </main>
   <main id="analisi" hidden></main>
+  <main id="architettura" hidden></main>
 </div>
 <div id="phaseFx" aria-hidden="true"></div>
 
@@ -1043,7 +1092,9 @@ function filtra(def, dati) {
   return out;
 }
 
-function applica(data, op, now) {
+// Motore comune: applica una modifica (crea, modifica, scarta) secondo le definizioni dei tipi in TIPI.
+// Lo usa anche lib/architettura-store.js con i suoi tipi.
+function applicaTipo(TIPI, data, op, now) {
   const def = TIPI[op && op.tipo];
   if (!def) throw new ErroreAnalisi(400, 'Tipo non valido: ' + (op && op.tipo));
   const azione = op.azione;
@@ -1093,6 +1144,8 @@ function applica(data, op, now) {
   return { data: d, elemento: el };
 }
 
+function applica(data, op, now) { return applicaTipo(TIPI, data, op, now); }
+
 // Casella delle risposte del committente al questionario. Modifica `store` e `analisi` (la domanda).
 function salvaRispostaQuestionario(store, analisi, input, now) {
   const id = String(input.domanda || '');
@@ -1120,7 +1173,61 @@ function salvaRispostaQuestionario(store, analisi, input, now) {
   return store;
 }
 
-module.exports = { leggiAnalisi, scriviAnalisi, analisiVuota, applica, salvaRispostaQuestionario, ErroreAnalisi, TIPI };
+module.exports = { leggiAnalisi, scriviAnalisi, analisiVuota, applica, applicaTipo, prossimoId, salvaRispostaQuestionario, ErroreAnalisi, TIPI };
+
+};
+F["architettura-store"] = function(module, exports, require){
+// Dati della sezione Architettura della Roadmap (brainstorming/architettura.js), Fase 3.
+// Funzioni pure usate da server.js e da lib/motore.js. Le regole di salvataggio sono quelle dell'Analisi
+// (lib/analisi-store.js → applicaTipo): ID mai riusati, conflitti 409, storia, scarto con motivo.
+// Dalla pagina si scrivono solo titolo, domanda, appunti e "da discutere": alternative, confronti,
+// proposta, decisione e stato li registra Claude in chat.
+'use strict';
+const fs = require('fs');
+const base = require('./analisi-store');
+const { ErroreAnalisi, applicaTipo } = base;
+
+const STATI = ['da_valutare', 'in_valutazione', 'decisa', 'scartato'];
+const TIPI = {
+  scelte: {
+    lista: 'scelte', prefisso: 'A-', cifre: 2, obbligatorio: 'titolo', statoIniziale: 'da_valutare',
+    campi: ['titolo', 'domanda', 'appunti', 'discutere', 'notaDiscussione']
+  }
+};
+
+function architetturaVuota() {
+  return { meta: { aggiornato: null }, vincoli: [], scelte: [] };
+}
+
+function leggiArchitettura(file) {
+  let s;
+  try { s = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return architetturaVuota(); throw e; }
+  const data = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+  const vuota = architetturaVuota();
+  for (const k of Object.keys(vuota)) if (data[k] == null) data[k] = vuota[k];
+  return data;
+}
+
+function scriviArchitettura(file, data) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, 'window.ARCHITETTURA = ' + JSON.stringify(data, null, 2) + ';\n', 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+// op = {azione: 'crea'|'modifica'|'scarta', tipo: 'scelte' (predefinito), id, base, dati, motivo}
+function applica(data, op, now) {
+  op = Object.assign({}, op, { tipo: (op && op.tipo) || 'scelte' });
+  const r = applicaTipo(TIPI, data, op, now);
+  if (op.azione === 'crea') {
+    const lista = r.data.scelte;
+    const ordine = lista.reduce((m, x) => x === r.elemento ? m : Math.max(m, Number(x.ordine) || 0), 0) + 1;
+    Object.assign(r.elemento, { ordine, idee: [], requisiti: [], decisioni: [], contesto: [], confronti: [] },
+      { creato: r.elemento.creato, aggiornato: r.elemento.aggiornato, storia: r.elemento.storia });
+  }
+  return r;
+}
+
+module.exports = { architetturaVuota, leggiArchitettura, scriviArchitettura, applica, ErroreAnalisi, TIPI, STATI };
 
 };
 F["caselle"] = function(module, exports, require){
@@ -1199,10 +1306,12 @@ F["motore"] = function(module, exports, require){
 'use strict';
 const store = require('./analisi-store');
 const caselle = require('./caselle');
+const arch = require('./architettura-store');
 
-const ENDPOINT = ['/api/risposte', '/api/bozze', '/api/analisi', '/api/risposte-questionario'];
+const ENDPOINT = ['/api/risposte', '/api/bozze', '/api/analisi', '/api/risposte-questionario', '/api/architettura'];
 
-// stato = { data: <data.js>, analisi: <analisi.js>, risposte: {risposte}, bozze: {bozze}, rq: {risposte} }
+// stato = { data: <data.js>, analisi: <analisi.js>, risposte: {risposte}, bozze: {bozze}, rq: {risposte},
+//          architettura: <architettura.js> }
 // Modifica `stato` e restituisce il corpo della risposta che darebbe il server.
 // Lancia ErroreAnalisi / ErroreCasella (con .codice ed eventuale .attuale) come il server.
 function applica(stato, op, now) {
@@ -1218,6 +1327,11 @@ function applica(stato, op, now) {
       const r = store.applica(stato.analisi, body, now);
       stato.analisi = r.data;
       return { analisi: r.data, elemento: r.elemento };
+    }
+    case '/api/architettura': {
+      const r = arch.applica(stato.architettura || arch.architetturaVuota(), body, now);
+      stato.architettura = r.data;
+      return { architettura: r.data, elemento: r.elemento };
     }
     case '/api/risposte-questionario': {
       stato.rq = store.salvaRispostaQuestionario(stato.rq || { risposte: [] }, stato.analisi, body, now);
@@ -1255,9 +1369,9 @@ const CFG = window.__GREEN_PWA || {};
 const K_TOKEN = 'green-pwa-token';
 const motore = window.__greenRequire('./motore');
 const FILES = {data:'brainstorming/data.js', analisi:'brainstorming/analisi.js', risposte:'brainstorming/risposte.json',
-  bozze:'brainstorming/bozze.json', rq:'brainstorming/risposte-questionario.json'};
-const VUOTI = {risposte:{risposte:[]}, bozze:{bozze:[]}, rq:{risposte:[]}};
-const TOCCA = {'/api/risposte':['risposte'], '/api/bozze':['bozze'], '/api/analisi':['analisi'], '/api/risposte-questionario':['rq','analisi']};
+  bozze:'brainstorming/bozze.json', rq:'brainstorming/risposte-questionario.json', architettura:'brainstorming/architettura.js'};
+const VUOTI = {risposte:{risposte:[]}, bozze:{bozze:[]}, rq:{risposte:[]}, architettura:{meta:{aggiornato:null}, vincoli:[], scelte:[]}};
+const TOCCA = {'/api/risposte':['risposte'], '/api/bozze':['bozze'], '/api/analisi':['analisi'], '/api/risposte-questionario':['rq','analisi'], '/api/architettura':['architettura']};
 const clona = o => JSON.parse(JSON.stringify(o));
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} };
@@ -1281,6 +1395,7 @@ async function gh(path, opts){
 const parseJs = s => JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
 const serializza = {
   analisi: a => 'window.ANALISI = ' + JSON.stringify(a, null, 2) + ';\n',
+  architettura: a => 'window.ARCHITETTURA = ' + JSON.stringify(a, null, 2) + ';\n',
   risposte: o => JSON.stringify(o, null, 2) + '\n', bozze: o => JSON.stringify(o, null, 2) + '\n', rq: o => JSON.stringify(o, null, 2) + '\n'
 };
 
@@ -1290,7 +1405,7 @@ async function leggiTutto(){
   await Promise.all(Object.entries(FILES).map(async ([k, p]) => {
     try{
       const t = await gh(`${repo}/contents/${p}?ref=${sha}`, {raw:true, headers:{'Accept':'application/vnd.github.raw+json'}});
-      nuovo[k] = (k === 'data' || k === 'analisi') ? parseJs(t) : JSON.parse(t);
+      nuovo[k] = (k === 'data' || k === 'analisi' || k === 'architettura') ? parseJs(t) : JSON.parse(t);
     }catch(e){
       if(e.status === 404 && VUOTI[k]) nuovo[k] = clona(VUOTI[k]); else throw e;
     }
@@ -1322,6 +1437,7 @@ function messaggio(ep, b){
   const cosa = ep === '/api/risposte' ? (b.testo ? 'risposta a ' : 'ritirata la risposta a ') + b.domanda
     : ep === '/api/risposte-questionario' ? (b.testo ? 'risposta del committente a ' : 'ritirata la risposta del committente a ') + b.domanda
     : ep === '/api/bozze' ? 'bozza ' + (b.azione === 'crea' ? 'nuova' : (b.azione || '') + ' ' + (b.id || ''))
+    : ep === '/api/architettura' ? 'architettura: ' + [b.azione, b.id].filter(Boolean).join(' ')
     : 'analisi: ' + [b.azione, b.tipo, b.id].filter(Boolean).join(' ');
   return 'Roadmap app: ' + cosa.trim();
 }
@@ -1341,7 +1457,7 @@ window.fetch = async function(url, opts){
     return risposta(400, {errore:'Le risposte sono già nel repository: per integrarle scrivi a Claude /integra'});
   }
   if(!TOCCA[ep]) return risposta(404, {errore:'Non trovato'});
-  if(metodo === 'GET') return risposta(200, clona(ep === '/api/risposte' ? stato.risposte : ep === '/api/bozze' ? stato.bozze : ep === '/api/analisi' ? stato.analisi : stato.rq));
+  if(metodo === 'GET') return risposta(200, clona(ep === '/api/risposte' ? stato.risposte : ep === '/api/bozze' ? stato.bozze : ep === '/api/analisi' ? stato.analisi : ep === '/api/architettura' ? stato.architettura : stato.rq));
   let body;
   try{ body = JSON.parse(opts.body || '{}'); }catch(e){ return risposta(400, {errore:'Richiesta non valida'}); }
   return inCoda(async () => {
@@ -1401,7 +1517,7 @@ async function avvia(){
     document.getElementById('pwaBootTxt').textContent = 'GitHub non risponde (' + e.message + '). Controlla la connessione e riapri l\'app.';
     return;
   }
-  window.BRAINSTORM = stato.data; window.ANALISI = clona(stato.analisi);
+  window.BRAINSTORM = stato.data; window.ANALISI = clona(stato.analisi); window.ARCHITETTURA = clona(stato.architettura);
   document.getElementById('pwaBoot').remove(); document.getElementById('pwaLogin').remove();
   barra(); eseguiPagina();
 }
@@ -1410,6 +1526,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch
 })();
 
 </script>
+
 <script type="text/plain" data-pagina>
 (function(){
 "use strict";
@@ -1447,6 +1564,8 @@ const P = {
   moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
 };
 const icon = n => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||P.flag)+'</svg>';
@@ -1529,8 +1648,17 @@ function countUp(el,to,suf){
   (function f(t){ const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3); el.textContent=Math.round(to*e)+suf; if(p<1) requestAnimationFrame(f); })(t0);
 }
 
+/* barra delle fasi: una fase si apre se ha una sezione nella Roadmap ed è iniziata; le altre hanno il lucchetto */
+const SEZIONI_FASE = {F1:'home', F2:'analisi', F3:'architettura'};
 const stLab = {completata:'Completata', in_corso:'In corso', da_fare:'Da fare'};
-$('#stepper').innerHTML = fasi.map((f,k)=>`<div class="step ${f.stato==='completata'?'done':f.stato}${k<2?' link':''}" data-fase="${f.id}" title="${esc(f.descrizione)}"${k<2?' tabindex="0" role="button"':''}><div class="n">${f.stato==='completata'?'✓':k+1}</div><div class="t">${esc(f.nome)}</div><div class="s">${stLab[f.stato]||f.stato}</div></div>`).join('');
+function stepperHTML(qui){
+  return fasi.map((f,k)=>{
+    const apribile = f.stato!=='da_fare' && !!SEZIONI_FASE[f.id];
+    const titolo = apribile ? f.descrizione : (f.stato==='da_fare' ? 'Si sblocca quando inizia la fase. ' : 'Sezione non ancora disponibile. ')+(f.descrizione||'');
+    return `<div class="step ${f.stato==='completata'?'done':f.stato}${apribile?' link':' locked'}${f.id===qui?' here':''}" data-fase="${f.id}" title="${esc(titolo)}"${apribile?' tabindex="0" role="button"':' aria-disabled="true"'}><div class="n">${f.stato==='completata'?'✓':apribile?k+1:icon('lock')}</div><div class="t">${esc(f.nome)}</div><div class="s">${stLab[f.stato]||f.stato}</div></div>`;
+  }).join('');
+}
+$('#stepper').innerHTML = stepperHTML('F1');
 
 /* ---------- tabs ---------- */
 const TABS = [
@@ -1555,7 +1683,7 @@ function go(id, keepScroll){
   RENDER[id]();
   moveInd();
   const a=tabsEl.querySelector('.tab.active'); if(a&&a.scrollIntoView) a.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
-  if(location.hash!=='#'+id && !isAnalisiHash()) history.replaceState(null,'','#'+id);
+  if(location.hash!=='#'+id && !isSezioneHash()) history.replaceState(null,'','#'+id);
   if(!keepScroll){ const top=tabsEl.getBoundingClientRect().top+scrollY-20; if(scrollY>top) scrollTo({top,behavior:'smooth'}); }
 }
 
@@ -1932,14 +2060,15 @@ function openIdea(id){
   drawer.classList.add('open'); overlay.classList.add('open'); drawer.setAttribute('aria-hidden','false');
 }
 
-function isAnalisiHash(){ return /^#analisi(\/|$)/.test(location.hash); }
-addEventListener('hashchange',()=>{ if(isAnalisiHash()) return; closeDrawer(); go((location.hash||'').slice(1)||'panoramica', true); });
-go(isAnalisiHash() ? 'panoramica' : ((location.hash||'').slice(1)||'panoramica'), true);
+// indirizzi delle sezioni di fase (#analisi/..., #architettura/...): li gestisce roadmap-sezioni.js
+function isSezioneHash(){ return /^#(analisi|architettura)(\/|$)/.test(location.hash); }
+addEventListener('hashchange',()=>{ if(isSezioneHash()) return; closeDrawer(); go((location.hash||'').slice(1)||'panoramica', true); });
+go(isSezioneHash() ? 'panoramica' : ((location.hash||'').slice(1)||'panoramica'), true);
 
-/* ---------- API per la sezione Analisi (roadmap-analisi.js) ---------- */
+/* ---------- API per le sezioni di fase (roadmap-sezioni.js, roadmap-analisi.js, roadmap-architettura.js) ---------- */
 window.Green = {
   D, icon, esc, fmtDate, ideaById, areaOf, attive, fasi, openIdea, closeDrawer, countUp,
-  isAnalisiHash,
+  meta, isSezioneHash, stepperHTML, SEZIONI_FASE,
   goHome(tab){ location.hash = tab || 'panoramica'; },
   renderHomeTab(){ go((location.hash||'').slice(1)||'panoramica', true); },
   currentIdea(){ return drawer.classList.contains('open') ? currentIdea : null; },
@@ -2366,8 +2495,102 @@ function fonteAnalisi(){
   S.panel=n=>n.tipo==='idee'?pannelloIdea(n):pannelloAnalisi(n);
   return S;
 }
-const FONTI={brainstorming:fonteBrainstorming, analisi:fonteAnalisi};
-const FASI_NV=[{id:'brainstorming',nome:'Brainstorming',n:1},{id:'analisi',nome:'Analisi',n:2}];
+/* Fase 3: le scelte tecnologiche, con alternative a confronto, decisioni, requisiti e idee che toccano */
+const datiArchitettura=()=>{ const a=window.GreenArchitetturaDati?window.GreenArchitetturaDati():window.ARCHITETTURA; return a&&typeof a==='object'?a:null; };
+const AR_TIPI=[
+  {k:'scelte', nome:'Scelte tecnologiche', col:'#4ade80', r:7.5},
+  {k:'alternative', nome:'Alternative a confronto', col:'#a78bfa', r:4.5},
+  {k:'decisioni', nome:'Decisioni', col:'#2dd4bf', r:5.4},
+  {k:'requisiti', nome:"Requisiti dell'analisi", col:'#f472b6', r:4.8},
+  {k:'idee', nome:'Idee del brainstorming', col:'#64748b', r:3.6}];
+const AR_TIPO=Object.fromEntries(AR_TIPI.map(t=>[t.k,t]));
+const AR_STATI={decisa:'Decisa',in_valutazione:'In valutazione',da_valutare:'Da valutare',altro:'Collegati'};
+const AR_STATO_C={decisa:'#4ade80',in_valutazione:'#38bdf8',da_valutare:'#fbbf24',altro:'#64748b'};
+const arTit=n=>n.tipo==='scelte'?n.i.titolo:n.tipo==='alternative'?n.i.nome:n.tipo==='decisioni'?n.i.testo:n.tipo==='requisiti'?n.i.titolo:n.i.titolo;
+const statoAr=n=>n.tipo==='scelte'?n.i.stato:n.tipo==='alternative'?(n.i.scelta?'decisa':'altro'):'altro';
+function fonteArchitettura(){
+  const X=datiArchitettura()||{}, A=datiAnalisi()||{};
+  const scelte=(X.scelte||[]).filter(x=>x&&x.stato!=='scartato').sort((a,b)=>(a.ordine??999)-(b.ordine??999));
+  const S={fase:'architettura', titolo:"Costellazione dell'architettura", faseNome:'Fase 3 · Architettura', cosa:'elementi',
+    cerca:'Cerca una scelta, una tecnologia, una decisione…', hint:'Trascina per ruotare · rotella per lo zoom · clic su una scelta per leggerla',
+    modeKey:'green-nv-mode-architettura', acolModes:['nuvola','tipo'], mark:new Set(),
+    modes:[{id:'nuvola',nome:'Costellazione'},{id:'tipo',nome:'Tipi'},{id:'stato',nome:'Stato'},{id:'scelta',nome:'Per scelta'}]};
+  const nodi=[], coppie=[], visti=new Set(), di={};
+  const agg=(tipo,raw,id,txt)=>{ if(visti.has(id)) return; visti.add(id); const t=AR_TIPO[tipo]; const n=mkNode(raw,id,t.r,tipo==='scelte'?(AR_STATO_C[raw.stato]||t.col):t.col,txt.filter(Boolean)); n.tipo=tipo; nodi.push(n); };
+  scelte.forEach(x=>{
+    agg('scelte',x,x.id,[x.id,x.titolo,x.domanda,x.sintesi,x.proposta,x.decisione,x.appunti,(x.contesto||[]).join(' ')]);
+    if(x.discutere) S.mark.add(x.id);
+    (x.confronti||[]).forEach((c,ci)=>(c.colonne||[]).forEach((col,k)=>{
+      const id=x.id+'·'+(ci+1)+'.'+(k+1);
+      agg('alternative',{id,nome:col,scelta:k===c.evidenzia,confronto:c,k,di:x},id,[col,c.titolo,(c.righe||[]).map(r=>r.criterio+' '+((r.valori||[])[k]||'')).join(' ')]);
+      coppie.push([x.id,id]); di[id]=x.id; }));
+    (x.decisioni||[]).forEach(id=>{ const d=decisioni.find(z=>z.id===id); if(d){ agg('decisioni',d,id,[id,d.testo]); coppie.push([x.id,id]); } });
+    (x.requisiti||[]).forEach(id=>{ const r=(A.requisiti||[]).find(z=>z.id===id); if(r){ agg('requisiti',r,id,[id,r.titolo,r.descrizione]); coppie.push([x.id,id]); } });
+    (x.idee||[]).forEach(id=>{ const i=ideaById[id]; if(i){ agg('idee',i,id,[id,i.titolo,i.descrizione]); coppie.push([x.id,id]); } });
+  });
+  S.nodes=nodi;
+  const tIdx=Object.fromEntries(AR_TIPI.map((t,k)=>[t.k,k]));
+  S.ord=n=>tIdx[n.tipo]||0;
+  grafo(S,coppie);
+  // per raggruppare per scelta: ogni nodo va con la prima scelta che lo cita
+  const primaScelta=id=>di[id]||(scelte.find(x=>x.id===id||(x.decisioni||[]).includes(id)||(x.requisiti||[]).includes(id)||(x.idee||[]).includes(id))||{}).id;
+  S.groupsFor=m=>{
+    if(m==='nuvola'||m==='tipo') return AR_TIPI.map(t=>({key:t.k,nome:t.nome,col:neon(t.col),of:n=>n.tipo===t.k}));
+    if(m==='stato') return Object.keys(AR_STATI).map(k=>({key:k,nome:AR_STATI[k],col:rgb(AR_STATO_C[k]),of:n=>statoAr(n)===k}));
+    return scelte.map((x,k)=>({key:x.id,nome:x.id+' · '+x.titolo,col:rgb(FLOW_C[k%FLOW_C.length]),of:n=>primaScelta(n.id)===x.id}));
+  };
+  S.legendTitle=m=>({nuvola:'Tipi',tipo:'Tipi',stato:'Stato delle scelte',scelta:'Scelte'})[m]||'Gruppi';
+  const cnt=k=>scelte.filter(x=>x.stato===k).length;
+  S.stats=()=>`<h5>Riepilogo</h5>
+    <div class="r"><span>Scelte</span><b>${scelte.length}</b></div>
+    <div class="r"><span>Decise</span><b>${cnt('decisa')} · ${scelte.length?Math.round(cnt('decisa')/scelte.length*100):0}%</b></div>
+    <div class="r"><span>Alternative valutate</span><b>${nodi.filter(n=>n.tipo==='alternative').length}</b></div>
+    <div class="r"><span>Decisioni</span><b>${nodi.filter(n=>n.tipo==='decisioni').length}</b></div>
+    <div class="r"><span>Da discutere</span><b>${S.mark.size}</b></div>
+    <div class="nv-sbar">${['decisa','in_valutazione','da_valutare'].map(k=>cnt(k)?`<span style="flex:${cnt(k)};background:${AR_STATO_C[k]};color:${AR_STATO_C[k]}" title="${AR_STATI[k]}: ${cnt(k)}"></span>`:'').join('')}</div>`;
+  const aggD=X.meta&&X.meta.aggiornato?String(X.meta.aggiornato).slice(0,10):'';
+  S.tick=[aggD?'Architettura aggiornata al '+fmtD(aggD):'Fase 3 · Architettura',
+    scelte.length+' scelte · '+cnt('decisa')+' decise · '+S.edges.length+' collegamenti',
+    ...scelte.map(x=>x.id+' · '+x.titolo+': '+(AR_STATI[x.stato]||x.stato))];
+  S.boot=["Sto mettendo in fila le scelte…",scelte.length+' scelte · '+nodi.filter(n=>n.tipo==='alternative').length+' alternative · '+S.edges.length+' collegamenti'];
+  S.panel=n=>n.tipo==='idee'?pannelloIdea(n):pannelloArchitettura(n);
+  return S;
+}
+function pannelloArchitettura(n){
+  const x=n.i, t=AR_TIPO[n.tipo], ac=rgba(n.acol,1);
+  let d=0; const sd=()=>'style="--d:'+((d++)*.06).toFixed(2)+'s"';
+  const sez=(h,v)=>v?`<div class="nv-sec" ${sd()}><h6>${esc(h)}</h6><p>${esc(v)}</p></div>`:'';
+  const rel=[...(neigh[n.id]||[])].map(id=>nodeById[id]).filter(Boolean).sort((a,b)=>S.ord(a)-S.ord(b)||a.id.localeCompare(b.id));
+  let corpo='', chips=[], titolo=arTit(n)||n.id, apri='', idv=n.id;
+  if(n.tipo==='scelte'){
+    chips.push(`<span class="nv-chip" style="color:${AR_STATO_C[x.stato]||'#64748b'}">${esc(AR_STATI[x.stato]||x.stato)}</span>`);
+    corpo+=sez('Cosa si decide',x.domanda); corpo+=sez('Decisione',x.decisione)||sez('Sintesi',x.sintesi);
+    corpo+=x.proposta?`<div class="nv-sec" ${sd()}><h6>Proposta di Claude</h6><div class="nv-note">${esc(trunc(x.proposta,420))}</div></div>`:'';
+    corpo+=sez('I tuoi appunti',x.appunti);
+    if(x.discutere) corpo+=`<div class="nv-sec" ${sd()}><h6>Da discutere</h6><div class="nv-note">${esc(x.notaDiscussione||'Da discutere')}</div></div>`;
+    corpo+=(x.storia||[]).length?`<div class="nv-sec" ${sd()}><h6>Storia</h6><div class="nv-hist">${x.storia.slice(-6).map(s=>esc(String(s.data).replace('T',' ').slice(0,16)+' · '+s.testo)).join('<br>')}</div></div>`:'';
+    apri=x.id;
+  } else if(n.tipo==='alternative'){
+    if(x.scelta) chips.push('<span class="nv-chip" style="color:#4ade80">Scelta</span>');
+    chips.push(`<span class="nv-chip tag">${esc(x.confronto.titolo||'Confronto')}</span>`);
+    corpo+=`<div class="nv-sec" ${sd()}><h6>Confronto</h6><ul>${(x.confronto.righe||[]).map(r=>`<li><b>${esc(r.criterio)}:</b> ${esc((r.valori||[])[x.k]||'—')}</li>`).join('')}</ul></div>`;
+    apri=x.di.id; idv=x.di.id+' · alternativa';
+  } else if(n.tipo==='decisioni'){
+    titolo=x.id; corpo+=sez(fmtD(x.data||'')+(x.fonte?' · '+x.fonte:''),x.testo); apri='';
+  } else { corpo+=sez('Descrizione',x.descrizione); }
+  const link=n.tipo==='decisioni'?`<button class="nv-classic" data-p="architettura" data-parte="decisioni" data-id="${esc(x.id)}">Apri nella sezione Architettura</button>`
+    :n.tipo==='requisiti'?`<button class="nv-classic" data-p="analisi" data-parte="requisiti" data-id="${esc(x.id)}">Apri nella sezione Analisi</button>`
+    :apri?`<button class="nv-classic" data-p="architettura" data-parte="scelte" data-id="${esc(apri)}">Apri nella sezione Architettura</button>`:'';
+  return `
+    <div class="nv-ph" data-ac="${ac}"><span class="nv-ic">${window.GreenIcon?window.GreenIcon({scelte:'layers',alternative:'grid',decisioni:'check',requisiti:'gauge'}[n.tipo]||'sparkles'):''}</span><span class="nv-id">${esc(idv)}</span><span class="nv-area">${esc(t.nome)}</span><button class="nv-pclose" data-p="close" aria-label="Chiudi la scheda">${SVG(IC.x)}</button></div>
+    <h3 class="nv-t" data-t="${esc(trunc(titolo,140))}"></h3>
+    <div class="nv-chips">${chips.join('')}</div>
+    ${corpo}
+    ${rel.length?`<div class="nv-sec" ${sd()}><h6>Collegati · ${rel.length}</h6><div class="nv-rel">${rel.map(r=>`<button data-n="${esc(r.id)}" style="--g:${rgba(r.acol,1)}"><i></i><em>${esc(r.tipo==='alternative'?r.i.di.id:r.id)}</em><span>${esc(trunc(arTit(r)||'',70))}</span></button>`).join('')}</div></div>`:''}
+    ${link}`;
+}
+const FONTI={brainstorming:fonteBrainstorming, analisi:fonteAnalisi, architettura:fonteArchitettura};
+const FASI_NV=[{id:'brainstorming',nome:'Brainstorming',n:1},{id:'analisi',nome:'Analisi',n:2},{id:'architettura',nome:'Architettura',n:3}];
 let S=null, nodes=[], edges=[], neigh={}, incid={}, nodeById={}, pulses=[];
 function usaFonte(f){
   S=FONTI[f](); nodes=S.nodes; edges=S.edges; neigh=S.neigh; incid=S.incid; nodeById=S.nodeById;
@@ -2796,7 +3019,7 @@ panel.addEventListener('click',e=>{
   const p=e.target.closest('[data-p]'); if(!p) return;
   if(p.dataset.p==='close') closePanel();
   if(p.dataset.p==='classic') close(); // il click prosegue fino al documento e apre la scheda classica
-  if(p.dataset.p==='analisi'){ close(); location.hash='#analisi/'+p.dataset.parte+'/'+encodeURIComponent(p.dataset.id); }
+  if(p.dataset.p==='analisi'||p.dataset.p==='architettura'){ close(); location.hash='#'+p.dataset.p+'/'+p.dataset.parte+'/'+encodeURIComponent(p.dataset.id); }
 });
 $i('nvCtrl').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]'); if(!b) return; const c=b.dataset.c;
@@ -2809,7 +3032,7 @@ $i('nvCtrl').addEventListener('click',e=>{
   renderCtrl();
 });
 $i('nvClose').addEventListener('click',close);
-launch.addEventListener('click',()=>open(/^#analisi/.test(location.hash)?'analisi':'brainstorming'));
+launch.addEventListener('click',()=>{ const m=/^#(analisi|architettura)(\/|$)/.exec(location.hash); open(m?m[1]:'brainstorming'); });
 $i('nvPhases').addEventListener('click',e=>{ const b=e.target.closest('[data-fase]'); if(b&&b.dataset.fase!==fase) cambiaFase(b.dataset.fase); });
 
 /* ---- puntatore: ruota, zoom, selezione ---- */
@@ -2901,14 +3124,149 @@ addEventListener('resize',()=>{ if(running) resize(); });
 })();
 </script>
 <script type="text/plain" data-pagina>
-/* Roadmap Green — sezione Analisi (Fase 2).
-   Disegna la sezione dentro brainstorming.html (contenitore #analisi), gestisce il passaggio animato
-   tra Brainstorming e Analisi, e salva le modifiche tramite server.js (/api/analisi, /api/risposte-questionario).
-   Dati: brainstorming/analisi.js (window.ANALISI). Senza server la sezione è in sola lettura. */
+/* Roadmap Green — passaggio tra le sezioni di fase.
+   La home (Fase 1 · Brainstorming) e le sezioni di fase (#analisi/…, #architettura/…) vivono nella stessa pagina:
+   questo script decide quale mostrare in base all'indirizzo, anima il passaggio, chiede conferma se si esce
+   da una sezione con modifiche non salvate, apre le fasi dalla barra e dalla pillola "Fase in corso" e mette
+   nella Panoramica della home i riquadri delle fasi (prima quella in corso).
+   Le sezioni si registrano con GreenSezioni.registra({...}) (vedi roadmap-analisi.js e roadmap-architettura.js). */
 (function(){
 "use strict";
 const G = window.Green;
 if(!G) return;
+const $ = s => document.querySelector(s);
+const home = $('#home'), fx = $('#phaseFx'), overlay = $('#overlay');
+if(!home || !fx) return;
+
+const SEZ = {};          // id → {id, nome, fase, main, prepara, apri, mostrata, chiudi, nonSalvato, scartaBozze, formAperto, riquadroHome}
+let attiva = null;       // sezione visibile (null = home)
+let animando = false, avviato = false, ultimoHomeHash = '#panoramica', hashPrecedente = location.hash;
+const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function sezioneDaHash(){ const m = /^#([a-z]+)(\/|$)/.exec(location.hash); return m && SEZ[m[1]] ? m[1] : null; }
+function parseHash(){ const p = location.hash.replace(/^#/,'').split('/'); return {parte:p[1]||'panoramica', id:p[2]?decodeURIComponent(p[2]):null}; }
+const mainDi = id => id ? SEZ[id].main : home;
+const faseDi = id => id ? SEZ[id].fase : 'F1';
+
+function mostra(a){
+  home.hidden = a!==null;
+  Object.values(SEZ).forEach(s=>{ s.main.hidden = s.id!==a; });
+  document.body.classList.toggle('in-sezione', a!==null);
+  scrollTo(0,0);
+}
+// effetto leggero: sottile barra di caricamento in alto + dissolvenza; la nuova sezione entra con .reveal
+// disegna(): ridisegna la sezione d'arrivo appena diventa visibile (così può scendere sull'elemento dell'indirizzo
+// e la comparsa .reveal parte insieme alla barra)
+async function transizione(da, a, disegna){
+  const uscente = mainDi(da), entrante = mainDi(a);
+  if(ridotto() || !fx.animate){
+    if(uscente.animate) await uscente.animate([{opacity:1},{opacity:0}],{duration:150}).finished.catch(()=>{});
+    mostra(a); if(disegna) disegna(); return;
+  }
+  fx.classList.add('on');
+  const barra = fx.animate([{transform:'scaleX(0)'},{transform:'scaleX(.7)'}], {duration:260, easing:'ease-out', fill:'forwards'});
+  await uscente.animate([{opacity:1, transform:'none'},{opacity:0, transform:'translateY(6px)'}], {duration:200, easing:'ease-in', fill:'forwards'}).finished.catch(()=>{});
+  uscente.getAnimations().forEach(x=>x.cancel());
+  mostra(a); if(disegna) disegna();
+  await barra.finished.catch(()=>{});
+  await fx.animate([{transform:'scaleX(.7)', opacity:1},{transform:'scaleX(1)', opacity:1, offset:.6},{transform:'scaleX(1)', opacity:0}], {duration:320, easing:'ease-out', fill:'forwards'}).finished.catch(()=>{});
+  fx.classList.remove('on'); fx.getAnimations().forEach(x=>x.cancel());
+  const arrivo = entrante.querySelector(`.step[data-fase="${faseDi(a)}"]`);
+  if(arrivo){ arrivo.classList.add('arrivo'); setTimeout(()=>arrivo.classList.remove('arrivo'), 900); }
+}
+
+async function router(primo){
+  const verso = sezioneDaHash(), da = attiva;
+  // uscendo da una sezione (anche con Indietro) non si perde un modulo o un testo non salvati
+  if(!primo && da && verso!==da && SEZ[da].nonSalvato()){
+    if(!confirm('Ci sono modifiche non salvate nella sezione '+SEZ[da].nome+'. Uscire comunque?')){
+      history.pushState(null, '', hashPrecedente);
+      if(SEZ[da].formAperto()) setTimeout(()=>overlay.classList.add('open'), 0); // la home chiude lo sfondo al cambio di indirizzo
+      return;
+    }
+    SEZ[da].scartaBozze();
+  }
+  hashPrecedente = location.hash;
+  if(!verso) ultimoHomeHash = location.hash || '#panoramica';
+  if(verso && verso===da){ const {parte, id} = parseHash(); SEZ[verso].apri(parte, id); return; }
+  // un passaggio alla volta (anche durante il caricamento dei dati): a fine passaggio si segue l'ultimo indirizzo
+  if(verso===da || animando) return;
+  animando = true;
+  try{
+    if(da) SEZ[da].chiudi();
+    if(verso){ G.closeDrawer(); await SEZ[verso].prepara(); }
+    attiva = verso;
+    const {parte, id} = parseHash();
+    if(primo){ mostra(verso); if(verso) SEZ[verso].apri(parte, id); }
+    // l'indirizzo si rilegge al momento del disegno: può essere cambiato durante la dissolvenza
+    else await transizione(da, verso, verso ? ()=>{ const p = parseHash(); SEZ[verso].apri(p.parte, p.id); } : null);
+  } finally { animando = false; }
+  if(attiva) SEZ[attiva].mostrata();
+  else { G.renderHomeTab(); aggiornaHome(); }
+  // se nel frattempo l'indirizzo è cambiato di nuovo, lo segue
+  if(sezioneDaHash()!==attiva) router(false);
+  else if(attiva && location.hash!==hashPrecedente){ hashPrecedente = location.hash; const p = parseHash(); SEZ[attiva].apri(p.parte, p.id); }
+}
+addEventListener('hashchange', ()=>{ if(avviato) router(false); });
+
+/* ---------- ingressi: barra delle fasi, pillola, pulsanti ---------- */
+function vai(id, hash){ location.hash = hash || '#'+id; }
+function vaiHome(){ location.hash = ultimoHomeHash; }
+function vaiFase(f){
+  const id = G.SEZIONI_FASE[f];
+  if(!id) return;
+  if(id==='home'){ if(attiva) vaiHome(); return; }
+  if(SEZ[id]) vai(id);
+}
+document.addEventListener('click', e=>{
+  const s = e.target.closest('.step.link[data-fase]');
+  if(s){ vaiFase(s.dataset.fase); return; }
+  if(e.target.closest('#phasePillBtn')){ vaiFase(G.meta.faseCorrente); return; }
+  const h = e.target.closest('[data-vai-sezione]');
+  if(h){ e.preventDefault(); vai(h.dataset.vaiSezione, h.dataset.hash); }
+});
+document.addEventListener('keydown', e=>{ const s = e.target.closest && e.target.closest('.step.link[data-fase]'); if(s && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); s.click(); } });
+
+/* ---------- riquadri delle fasi nella Panoramica della home ---------- */
+function iniettaHome(){
+  const v = $('#v-panoramica'); if(!v || v.querySelector('.fase-home')) return;
+  const corrente = G.SEZIONI_FASE[G.meta.faseCorrente];
+  const ord = Object.values(SEZ).sort((a,b)=>((b.id===corrente)-(a.id===corrente)) || b.fase.localeCompare(a.fase));
+  const html = ord.map(s=>s.riquadroHome(s.id===corrente)).filter(Boolean).join('');
+  if(html) v.insertAdjacentHTML('afterbegin', `<div class="fase-home">${html}</div>`);
+}
+function aggiornaHome(){ const w = document.querySelector('#v-panoramica .fase-home'); if(w) w.remove(); iniettaHome(); }
+new MutationObserver(()=>iniettaHome()).observe($('#v-panoramica'), {childList:true});
+
+/* ---------- registrazione delle sezioni e avvio ---------- */
+const nulla = ()=>{};
+function registra(def){
+  SEZ[def.id] = Object.assign({prepara:async()=>{}, apri:nulla, mostrata:nulla, chiudi:nulla, nonSalvato:()=>false, scartaBozze:nulla, formAperto:()=>false, riquadroHome:()=>''}, def);
+  if(avviato) aggiornaHome();
+}
+function avvia(){
+  avviato = true;
+  // alla ricarica il browser riporterebbe la pagina in cima dopo che la sezione è scesa sull'elemento dell'indirizzo
+  if(sezioneDaHash() && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+  document.querySelectorAll('#stepper .step[data-fase="F1"]').forEach(s=>s.classList.add('here'));
+  if(sezioneDaHash()) router(true); else aggiornaHome();
+}
+// gli script delle sezioni seguono questo: si parte quando sono stati eseguiti tutti
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', avvia); else setTimeout(avvia, 0);
+
+window.GreenSezioni = {registra, vai, vaiHome, aggiornaHome, attiva:()=>attiva, ridotto};
+})();
+
+</script>
+<script type="text/plain" data-pagina>
+/* Roadmap Green — sezione Analisi (Fase 2).
+   Disegna la sezione dentro brainstorming.html (contenitore #analisi), si registra in roadmap-sezioni.js
+   (che gestisce il passaggio animato tra le fasi) e salva le modifiche tramite server.js (/api/analisi, /api/risposte-questionario).
+   Dati: brainstorming/analisi.js (window.ANALISI). Senza server la sezione è in sola lettura. */
+(function(){
+"use strict";
+const G = window.Green, GS = window.GreenSezioni;
+if(!G || !GS) return;
 const {icon, esc} = G;
 const $ = s => document.querySelector(s);
 const home = $('#home'), main = $('#analisi'), fx = $('#phaseFx'), overlay = $('#overlay');
@@ -3054,10 +3412,6 @@ const vuotoBox = msg => `<div class="card empty">${msg}</div>`;
 /* ---------- struttura della sezione ---------- */
 let cur = {parte:'panoramica', id:null}, filtri = {q:'', tipo:'', stato:'', perimetro:'', area:'', incontro:false};
 
-function stepperHTML(dove){
-  const stLab = {completata:'Completata', in_corso:'In corso', da_fare:'Da fare'};
-  return G.fasi.map((f,k)=>`<div class="step ${f.stato==='completata'?'done':f.stato}${k<2?' link':''}${(dove==='analisi'?k===1:k===0)?' here':''}" data-fase="${f.id}" title="${esc(f.descrizione)}"${k<2?' tabindex="0" role="button"':''}><div class="n">${f.stato==='completata'?'✓':k+1}</div><div class="t">${esc(f.nome)}</div><div class="s">${stLab[f.stato]||f.stato}</div></div>`).join('');
-}
 function scheletro(){
   const f = G.fasi[1] || {nome:'Analisi', descrizione:''};
   main.innerHTML = `
@@ -3070,19 +3424,19 @@ function scheletro(){
         <div>
           <h2>Fase 2 di ${G.fasi.length||6}: ${esc(f.nome)}</h2>
           <p>${esc(f.descrizione||'')}</p>
-          <div class="an-back"><button class="btn" id="anBack">${icon('bulb')}<span>Torna al Brainstorming</span></button></div>
+          <div class="an-back"><button class="btn" id="anBack">${icon('bulb')}<span>Torna al Brainstorming</span></button>${G.fasi.some(x=>x.id==='F3'&&x.stato!=='da_fare')?`<button class="btn" data-vai-sezione="architettura">${icon('layers')}<span>Vai all'Architettura</span></button>`:''}</div>
         </div>
       </div>
       <div class="stats an-stats" id="anStats"></div>
     </section>
-    <section class="card stepper reveal" id="anStepper" style="--i:2">${stepperHTML('analisi')}</section>
+    <section class="card stepper reveal" id="anStepper" style="--i:2">${G.stepperHTML('F2')}</section>
     ${online?'':`<div class="card an-ro reveal" style="--i:3">${icon('help')}<div>${serverVecchio
       ? `<b>Il server della Roadmap è una versione vecchia</b> e non conosce ancora l'Analisi. Chiudi la finestra nera della Roadmap già aperta e riapri <code>avvia-brainstorming.cmd</code>.`
       : `<b>Sola lettura.</b> Per scrivere nell'analisi avvia la Roadmap con <code>avvia-brainstorming.cmd</code>.`}</div></div>`}
     <nav class="tabs card" id="anTabs"><span class="tab-ind" id="anTabInd"></span>${TABS.map(t=>`<button class="tab" data-antab="${t.id}">${icon(t.ic)}<span>${t.l}</span><span class="badge" data-antb="${t.id}"></span></button>`).join('')}</nav>
     <section class="view active" id="anView"></section>
     <footer>Analisi · i dati vivono in <code>brainstorming/analisi.js</code>${online?' e si salvano da qui o parlando con Claude':' (sola lettura)'}</footer>`;
-  $('#anBack').onclick = e => vaiHome(e.currentTarget);
+  $('#anBack').onclick = () => GS.vaiHome();
   $('#anTabs').addEventListener('click', e=>{ const b=e.target.closest('[data-antab]'); if(b) location.hash = '#analisi/'+b.dataset.antab; });
 }
 function testata(){
@@ -3116,7 +3470,7 @@ addEventListener('resize', moveInd);
 
 const VISTE = {panoramica:vPanoramica, questionario:vQuestionario, glossario:vGlossario, permessi:vPermessi, processi:vProcessi, requisiti:vRequisiti, perimetro:vPerimetro, discutere:vDiscutere};
 function ridisegna(){
-  if(main.hidden) { iniettaHome(); return; }
+  if(main.hidden) { GS.aggiornaHome(); return; }
   testata();
   const v = $('#anView'); if(!v) return;
   const st = scrollY;
@@ -3554,104 +3908,30 @@ function attendiIntegra(){
   }, 4000);
 }
 
-/* ---------- passaggio di fase (animazione) ---------- */
-let animando = false, origine = null, ultimoHomeHash = '#panoramica';
-const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-async function transizione(verso, da){
-  const mostra = () => {
-    home.hidden = verso==='analisi'; main.hidden = verso!=='analisi';
-    document.body.classList.toggle('in-analisi', verso==='analisi');
-    scrollTo(0,0);
-  };
-  if(ridotto() || !fx.animate){
-    const target = verso==='analisi'?home:main;
-    if(target.animate) await target.animate([{opacity:1},{opacity:0}],{duration:150}).finished.catch(()=>{});
-    mostra(); return;
-  }
-  // effetto leggero: sottile barra di caricamento in alto + dissolvenza; la nuova sezione entra con .reveal
-  fx.classList.add('on');
-  const barra = fx.animate([{transform:'scaleX(0)'},{transform:'scaleX(.7)'}], {duration:260, easing:'ease-out', fill:'forwards'});
-  const uscente = verso==='analisi'?home:main;
-  await uscente.animate([{opacity:1, transform:'none'},{opacity:0, transform:'translateY(6px)'}], {duration:200, easing:'ease-in', fill:'forwards'}).finished.catch(()=>{});
-  uscente.getAnimations().forEach(a=>a.cancel());
-  mostra();
-  await barra.finished.catch(()=>{});
-  await fx.animate([{transform:'scaleX(.7)', opacity:1},{transform:'scaleX(1)', opacity:1, offset:.6},{transform:'scaleX(1)', opacity:0}], {duration:320, easing:'ease-out', fill:'forwards'}).finished.catch(()=>{});
-  fx.classList.remove('on'); fx.getAnimations().forEach(a=>a.cancel());
-  const arrivo = document.querySelector(verso==='analisi' ? '#anStepper .step[data-fase="F2"]' : '#stepper .step[data-fase="F1"]');
-  if(arrivo){ arrivo.classList.add('arrivo'); setTimeout(()=>arrivo.classList.remove('arrivo'), 900); }
-}
-function vaiAnalisi(da, hash){ origine = da || null; location.hash = hash || '#analisi'; }
-function vaiHome(da){ origine = da || null; location.hash = ultimoHomeHash; }
-function parseHash(){ const p = location.hash.replace(/^#/,'').split('/'); return {parte:p[1]||'panoramica', id:p[2]?decodeURIComponent(p[2]):null}; }
-
-let hashPrecedente = location.hash;
+/* ---------- registrazione in roadmap-sezioni.js ---------- */
 function bozzeNonSalvate(){ return Object.keys(bozzeProp).some(id=>{ const q = (A.domande||[]).find(x=>x.id===id); return q && q.stato==='da_chiedere' && bozzeProp[id]!==q.proposta; }) || Object.keys(bozzeRisp).some(id=>{ const m = RQ.find(r=>r.domanda===id && r.stato==='da_integrare'); return bozzeRisp[id]!==(m?m.testo:''); }); }
-async function router(primo){
-  const inAn = G.isAnalisiHash();
-  const visibile = !main.hidden;
-  // uscendo dalla sezione (anche con Indietro) non si perde un modulo o una risposta non salvati
-  if(!primo && visibile && !inAn && ((form && form.dirty) || bozzeNonSalvate())){
-    if(!confirm('Ci sono modifiche non salvate nell\'analisi. Uscire comunque?')){
-      history.pushState(null, '', hashPrecedente);
-      if(form) setTimeout(()=>overlay.classList.add('open'), 0); // la home chiude lo sfondo al cambio di indirizzo
-      return;
-    }
-    Object.keys(bozzeRisp).forEach(k=>delete bozzeRisp[k]);
-  }
-  hashPrecedente = location.hash;
-  if(!inAn) ultimoHomeHash = location.hash || '#panoramica';
-  if(inAn && !visibile){
-    if(form) chiudiEditor(true);
-    G.closeDrawer();
-    await carica();
-    scheletro();
-    const {parte, id} = parseHash();
-    if(primo){ home.hidden = true; main.hidden = false; document.body.classList.add('in-analisi'); apriAnalisi(parte, id); return; }
-    if(animando) return;
-    animando = true;
-    const da = origine; origine = null;
-    // la sezione si disegna appena diventa visibile, così la comparsa .reveal parte insieme alla barra
-    apriAnalisi(parte, id);
-    await transizione('analisi', da);
-    moveInd();
-    animando = false;
-  } else if(inAn){
-    const {parte, id} = parseHash();
-    apriAnalisi(parte, id);
-  } else if(visibile){
-    if(form) chiudiEditor(true);
-    if(animando) return;
-    animando = true;
-    const da = origine; origine = null;
-    await transizione('home', da);
-    animando = false;
-    G.renderHomeTab();
-    iniettaHome();
-  }
-}
-addEventListener('hashchange', ()=>router(false));
-
-/* ---------- ingressi dalla home ---------- */
-document.addEventListener('click', e=>{
-  const s = e.target.closest('.step.link[data-fase]');
-  if(s){ if(s.dataset.fase==='F2'){ if(main.hidden) vaiAnalisi(s); else location.hash = '#analisi'; } else if(s.dataset.fase==='F1' && !main.hidden) vaiHome(s); return; }
-  if(e.target.closest('#phasePillBtn')){ if(main.hidden) vaiAnalisi(document.querySelector('#stepper .step[data-fase="F2"]')); else location.hash='#analisi'; return; }
-  const h = e.target.closest('[data-an-home]'); if(h){ vaiAnalisi(document.querySelector('#stepper .step[data-fase="F2"]')); return; }
-});
-document.addEventListener('keydown', e=>{ const s = e.target.closest && e.target.closest('.step.link[data-fase]'); if(s && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); s.click(); } });
-
-// riquadro "Analisi in corso" nella Panoramica della home
-function iniettaHome(){
-  const v = $('#v-panoramica'); if(!v || v.querySelector('.an-home')) return;
+const vaiAnalisi = hash => GS.vai('analisi', hash);
+const ridotto = GS.ridotto;
+// riquadro dell'Analisi nella Panoramica della home: grande se è la fase in corso, compatto se è chiusa
+function riquadroHome(corrente){
   const av = avanzamento(), q = vivi('domande').filter(x=>x.stato==='da_chiedere').length;
-  v.insertAdjacentHTML('afterbegin', `<div class="card an-home reveal">
+  const chiusa = (G.fasi[1]||{}).stato==='completata';
+  return `<div class="card an-home reveal${corrente?'':' piccolo'}">
     <div class="an-home-ic">${icon('route')}</div>
-    <div class="an-home-t"><b>Fase 2 · Analisi in corso</b><span>${av.pct}% completata · ${vivi('requisiti').length} requisiti · ${q} domande da chiedere · ${daDiscutere().length} da discutere</span>
-      <div class="an-bar"><i style="width:${av.pct}%"></i></div></div>
-    <button class="btn primary" data-an-home>${icon('route')}<span>Apri l'analisi</span></button></div>`);
+    <div class="an-home-t"><b>Fase 2 · Analisi ${chiusa?'completata':'in corso'}</b><span>${chiusa?'':av.pct+'% completata · '}${vivi('requisiti').length} requisiti · ${q} domande da chiedere · ${daDiscutere().length} da discutere</span>
+      ${corrente?`<div class="an-bar"><i style="width:${av.pct}%"></i></div>`:''}</div>
+    <button class="btn${corrente?' primary':''}" data-vai-sezione="analisi">${icon('route')}<span>Apri l'analisi</span></button></div>`;
 }
-new MutationObserver(()=>iniettaHome()).observe($('#v-panoramica'), {childList:true});
+GS.registra({id:'analisi', nome:'Analisi', fase:'F2', main,
+  prepara: async ()=>{ if(form) chiudiEditor(true); await carica(); scheletro(); },
+  apri: apriAnalisi,
+  mostrata: moveInd,
+  chiudi: ()=>{ if(form) chiudiEditor(true); },
+  nonSalvato: ()=>!!(form && form.dirty) || bozzeNonSalvate(),
+  scartaBozze: ()=>{ Object.keys(bozzeRisp).forEach(k=>delete bozzeRisp[k]); },
+  formAperto: ()=>!!form,
+  riquadroHome
+});
 
 /* ---------- blocco "Analisi" nella scheda di un'idea ---------- */
 G.extendIdeaDrawer(idea => {
@@ -3666,23 +3946,386 @@ G.extendIdeaDrawer(idea => {
 });
 G.onIdeaDrawerClick(e=>{
   const a = e.target.closest('[data-an-link]');
-  if(a){ e.preventDefault(); G.closeDrawer(); if(main.hidden) vaiAnalisi(null, a.getAttribute('href')); else location.hash = a.getAttribute('href'); return; }
+  if(a){ e.preventDefault(); G.closeDrawer(); vaiAnalisi(a.getAttribute('href')); return; }
   const n = e.target.closest('[data-an-new]');
   if(n){ const tipo = n.dataset.anNew, id = n.dataset.forIdea; G.closeDrawer();
     const apri = () => apriEditor(tipo, null, {idee:[id]});
-    if(main.hidden){ vaiAnalisi(null, '#analisi/'+PARTE_DI[tipo]); setTimeout(apri, ridotto()?250:1200); }
+    if(main.hidden){ vaiAnalisi('#analisi/'+PARTE_DI[tipo]); setTimeout(apri, ridotto()?250:1200); }
     else { location.hash = '#analisi/'+PARTE_DI[tipo]; setTimeout(apri, 80); } }
 });
 
 /* ---------- dati sempre freschi (Claude può modificare analisi.js in chat) ---------- */
 document.addEventListener('visibilitychange', async ()=>{ if(document.visibilityState==='visible' && !form && online){ await carica(); ridisegna(); } });
 
-/* ---------- avvio ---------- */
-(async()=>{
-  if(G.isAnalisiHash()) await router(true);
-  else { await carica(); iniettaHome(); }
-  document.querySelectorAll('#stepper .step[data-fase="F1"]').forEach(s=>s.classList.add('here'));
+/* ---------- avvio: i dati servono subito per il riquadro della home ---------- */
+carica().then(()=>GS.aggiornaHome());
 })();
+
+</script>
+<script type="text/plain" data-pagina>
+/* Roadmap Green — sezione Architettura (Fase 3).
+   Disegna la sezione dentro brainstorming.html (contenitore #architettura) e si registra in roadmap-sezioni.js.
+   Dati: brainstorming/architettura.js (window.ARCHITETTURA): le scelte tecnologiche del gestionale, con alternative,
+   confronti, proposta di Claude e decisione. Dalla pagina si scrivono solo appunti, "da discutere" e nuove scelte
+   da valutare (server.js → /api/architettura); il resto lo registra Claude in chat. Senza server: sola lettura. */
+(function(){
+"use strict";
+const G = window.Green, GS = window.GreenSezioni;
+if(!G || !GS) return;
+const {icon, esc} = G;
+const $ = s => document.querySelector(s);
+const main = $('#architettura'), overlay = $('#overlay');
+if(!main) return;
+
+/* ---------- dati ---------- */
+const STATI = {da_valutare:'Da valutare', in_valutazione:'In valutazione', decisa:'Decisa', scartato:'Scartata'};
+const TABS = [
+  {id:'panoramica', l:'Panoramica', ic:'grid'},
+  {id:'scelte', l:'Scelte', ic:'layers'},
+  {id:'decisioni', l:'Decisioni', ic:'check'},
+  {id:'discutere', l:'Da discutere', ic:'sparkles'}
+];
+const vuota = () => ({meta:{aggiornato:null}, vincoli:[], scelte:[]});
+function normalizza(a){ const v = vuota(); a = a && typeof a==='object' ? a : {}; for(const k of Object.keys(v)) if(a[k]==null) a[k] = v[k]; return a; }
+let X = normalizza(window.ARCHITETTURA), online = false, serverVecchio = false;
+window.GreenArchitetturaDati = () => X;
+const ordinate = l => l.slice().sort((a,b)=>(a.ordine??999)-(b.ordine??999) || String(a.id).localeCompare(String(b.id)));
+const attive = () => ordinate((X.scelte||[]).filter(s=>s.stato!=='scartato'));
+let mostraScartate = false;
+const elenco = () => ordinate((X.scelte||[]).filter(s=>mostraScartate || s.stato!=='scartato'));
+const daDiscutere = () => attive().filter(s=>s.discutere);
+const decisione = id => (G.D.decisioni||[]).find(d=>d.id===id);
+
+async function carica(){
+  try{
+    const r = await fetch('api/architettura', {cache:'no-store'});
+    if(!r.ok){ serverVecchio = r.status===404 && !window.GREEN_APP; throw 0; }
+    X = normalizza(await r.json()); online = true; serverVecchio = false;
+  }catch(e){ online = false; }
+}
+async function salva(op){
+  const r = await fetch('api/architettura', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(op)});
+  const j = await r.json().catch(()=>({}));
+  if(r.status===409 && j.attuale){
+    const k = X.scelte.findIndex(x=>x.id===j.attuale.id); if(k>=0) X.scelte[k] = j.attuale;
+    return {conflitto:j.attuale};
+  }
+  if(!r.ok) throw new Error(j.errore || ('Errore '+r.status));
+  X = normalizza(j.architettura);
+  ridisegna();
+  return j.elemento;
+}
+function avviso(msg, tipo){
+  const t = document.createElement('div');
+  t.className = 'an-toast '+(tipo||''); t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('in'));
+  setTimeout(()=>{ t.classList.remove('in'); setTimeout(()=>t.remove(), 400); }, tipo==='err'?5200:2600);
+}
+function avanzamento(){
+  const l = attive(), n = s => l.filter(x=>x.stato===s).length;
+  return {tot:l.length, decise:n('decisa'), valutazione:n('in_valutazione'), valutare:n('da_valutare'), pct:l.length?Math.round(n('decisa')/l.length*100):0};
+}
+
+/* ---------- riferimenti cliccabili: idee, requisiti dell'analisi, decisioni ---------- */
+function chip(id){
+  id = String(id);
+  if(id.startsWith('ID-')){
+    const i = G.ideaById[id]; if(!i) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<button class="an-chip" data-idea="${esc(id)}" style="--c:${G.areaOf(i).colore}" title="${esc(i.titolo)}"><b>${esc(id)}</b>${esc(i.titolo)}</button>`;
+  }
+  if(id.startsWith('R-')){
+    const a = window.GreenAnalisiDati ? window.GreenAnalisiDati() : window.ANALISI;
+    const r = ((a&&a.requisiti)||[]).find(x=>x.id===id);
+    if(!r) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<a class="an-chip ref" href="#analisi/requisiti/${esc(id)}" title="${esc(r.titolo)}"><b>${esc(id)}</b>${esc(r.titolo)}</a>`;
+  }
+  if(id.startsWith('D-')){
+    const d = decisione(id); if(!d) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<a class="an-chip ar-dchip" href="#architettura/decisioni/${esc(id)}" title="${esc(d.testo)}"><b>${esc(id)}</b>${esc(String(d.testo).slice(0,70))}</a>`;
+  }
+  return `<span class="an-chip off">${esc(id)}</span>`;
+}
+const chips = l => (l||[]).length ? `<div class="an-chips">${l.map(chip).join('')}</div>` : '';
+const badgeStato = s => `<span class="an-badge ar-st-${esc(s.stato)}">${STATI[s.stato]||esc(s.stato)}</span>`;
+const badgeDisc = x => x.discutere ? `<span class="an-badge disc" title="${esc(x.notaDiscussione||'Da discutere con Claude')}">${icon('sparkles')}Da discutere</span>` : '';
+const testo = t => esc(t).replace(/\n/g,'<br>');
+const vuotoBox = msg => `<div class="card empty">${msg}</div>`;
+
+/* ---------- struttura della sezione ---------- */
+let cur = {parte:'panoramica', id:null};
+function scheletro(){
+  const f = G.fasi.find(x=>x.id==='F3') || {nome:'Architettura', descrizione:''};
+  const k = G.fasi.indexOf(f);
+  main.innerHTML = `
+    <section class="hero an-hero">
+      <div class="card phase-card reveal">
+        <div class="ring" title="Scelte decise sul totale delle scelte non scartate">
+          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="50"/><circle class="val" id="arRing" cx="60" cy="60" r="50"/></svg>
+          <div class="lbl"><div><b id="arPct">0%</b><span>decise</span></div></div>
+        </div>
+        <div>
+          <h2>Fase ${k+1} di ${G.fasi.length||6}: ${esc(f.nome)}</h2>
+          <p>${esc(f.descrizione||'')} Claude analizza e propone, le scelte restano tue.</p>
+          <div class="an-back"><button class="btn" id="arHome">${icon('bulb')}<span>Brainstorming</span></button><button class="btn" data-vai-sezione="analisi">${icon('route')}<span>Analisi</span></button></div>
+        </div>
+      </div>
+      <div class="stats an-stats" id="arStats"></div>
+    </section>
+    <section class="card stepper reveal" id="arStepper" style="--i:2">${G.stepperHTML('F3')}</section>
+    ${online?'':`<div class="card an-ro reveal" style="--i:3">${icon('help')}<div>${serverVecchio
+      ? `<b>Il server della Roadmap è una versione vecchia</b> e non conosce ancora l'Architettura. Chiudi la finestra nera della Roadmap già aperta e riapri <code>avvia-brainstorming.cmd</code>.`
+      : `<b>Sola lettura.</b> Per scrivere appunti o aggiungere scelte avvia la Roadmap con <code>avvia-brainstorming.cmd</code> o usa la web app.`}</div></div>`}
+    <nav class="tabs card" id="arTabs"><span class="tab-ind" id="arTabInd"></span>${TABS.map(t=>`<button class="tab" data-artab="${t.id}">${icon(t.ic)}<span>${t.l}</span><span class="badge" data-artb="${t.id}"></span></button>`).join('')}</nav>
+    <section class="view active" id="arView"></section>
+    <footer>Architettura · i dati vivono in <code>brainstorming/architettura.js</code>${online?': da qui appunti e nuove scelte, il resto si registra parlando con Claude':' (sola lettura)'}</footer>`;
+  $('#arHome').onclick = () => GS.vaiHome();
+  $('#arTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-artab]'); if(b) location.hash = '#architettura/'+b.dataset.artab; });
+}
+function testata(){
+  const av = avanzamento();
+  const ring = $('#arRing'); if(ring){
+    const C = 2*Math.PI*50; ring.style.strokeDasharray = C;
+    if(!ring.style.strokeDashoffset) ring.style.strokeDashoffset = C;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ ring.style.strokeDashoffset = C*(1-av.pct/100); }));
+  }
+  const p = $('#arPct'); if(p) p.textContent = av.pct+'%';
+  const st = [
+    {l:'Scelte decise', v:av.decise, ic:'check', c:'#16a34a', to:'scelte'},
+    {l:'In valutazione', v:av.valutazione, ic:'gauge', c:'#0ea5e9', to:'scelte'},
+    {l:'Da valutare', v:av.valutare, ic:'help', c:'#f59e0b', to:'scelte'},
+    {l:'Da discutere', v:daDiscutere().length, ic:'sparkles', c:'#ec4899', to:'discutere'}
+  ];
+  const box = $('#arStats');
+  if(box) box.innerHTML = st.map((s,k)=>`<a class="card stat reveal" href="#architettura/${s.to}" style="--i:${k+1};--c:${s.c}"><div class="ic">${icon(s.ic)}</div><div class="k">${s.v}</div><div class="l">${s.l}</div></a>`).join('');
+  const badge = {scelte:av.tot, decisioni:idDecisioni().length, discutere:daDiscutere().length};
+  main.querySelectorAll('[data-artb]').forEach(b=>{ const n = badge[b.dataset.artb]; b.textContent = n||''; b.hidden = !n; });
+}
+function moveInd(){
+  const tabs = $('#arTabs'); if(!tabs || main.hidden) return;
+  const a = tabs.querySelector('.tab.active'), ind = $('#arTabInd'); if(!a||!ind) return;
+  ind.style.left = a.offsetLeft+'px'; ind.style.width = a.offsetWidth+'px';
+}
+addEventListener('resize', moveInd);
+
+const VISTE = {panoramica:vPanoramica, scelte:vScelte, decisioni:vDecisioni, discutere:vDiscutere};
+function ridisegna(){
+  if(main.hidden){ GS.aggiornaHome(); return; }
+  testata();
+  const v = $('#arView'); if(!v) return;
+  const st = scrollY;
+  main.querySelectorAll('#arTabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.artab===cur.parte));
+  v.innerHTML = VISTE[cur.parte]();
+  moveInd(); scrollTo(0, st);
+}
+function apri(parte, id){
+  if(!VISTE[parte]) parte = 'panoramica';
+  const cambio = parte!==cur.parte;
+  cur = {parte, id:id||null};
+  testata();
+  main.querySelectorAll('#arTabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.artab===parte));
+  const v = $('#arView');
+  v.innerHTML = VISTE[parte]();
+  moveInd();
+  const a = $('#arTabs .tab.active'); if(a && a.scrollIntoView) a.scrollIntoView({block:'nearest', inline:'center'});
+  if(id){
+    const el = v.querySelector(`[data-el="${CSS.escape(id)}"]`);
+    // le schede delle scelte sono lunghe: si parte dal loro inizio (scroll-margin lascia spazio alle linguette)
+    if(el){ el.classList.add('flash'); setTimeout(()=>el.scrollIntoView({block:el.offsetHeight>innerHeight*.6?'start':'center', behavior:'smooth'}), 60); setTimeout(()=>el.classList.remove('flash'), 2600); }
+  } else if(cambio){
+    const tabs = $('#arTabs'); const top = tabs.getBoundingClientRect().top + scrollY - 20; if(scrollY > top) scrollTo({top, behavior:'smooth'});
+  }
+}
+
+/* ---------- viste ---------- */
+function vPanoramica(){
+  const l = attive();
+  return `
+    <div class="section-head"><div><h3>Vincoli di partenza</h3><p>Requisiti e decisioni già presi che ogni scelta deve rispettare.</p></div></div>
+    <div class="card ar-vincoli reveal">${chips(X.vincoli)||'<span class="an-muted">Nessun vincolo registrato.</span>'}</div>
+    <div class="section-head" style="margin-top:28px"><div><h3>Scelte tecnologiche</h3><p>Una scheda per ogni scelta, in ordine. Tocca una scheda per il confronto completo.</p></div>
+      <div class="btns">${online?`<button class="btn primary" data-ar-nuova>${icon('plus')}<span>Scelta da valutare</span></button>`:''}</div></div>
+    ${l.length ? `<div class="an-parti">${l.map((s,k)=>`<div class="card an-parte ar-sc st-${esc(s.stato)} reveal" style="--i:${Math.min(k,12)}" data-el="${esc(s.id)}">
+      <a class="an-parte-hd" href="#architettura/scelte/${esc(s.id)}"><span class="ic">${icon('layers')}</span><span><b>${esc(s.titolo)}</b><small>${esc(s.domanda||'')}</small></span></a>
+      <div class="an-parte-n">${esc(s.sintesi||'')}</div>
+      <div class="an-parte-ft"><span class="an-id">${esc(s.id)}</span>${badgeStato(s)}${badgeDisc(s)}${(s.decisioni||[]).map(d=>`<span class="an-badge">${esc(d)}</span>`).join('')}</div></div>`).join('')}</div>`
+      : vuotoBox('Nessuna scelta ancora. Le scelte le registra Claude man mano che le valutate insieme.')}`;
+}
+function confrontoHTML(c){
+  const col = c.colonne||[];
+  return `<div class="ar-conf">${c.titolo?`<h6>${esc(c.titolo)}</h6>`:''}<div class="ar-conf-wrap"><table class="ar-tab">
+    <thead><tr><th></th>${col.map((t,k)=>`<th class="${k===c.evidenzia?'on':''}">${esc(t)}${k===c.evidenzia?`<small>${icon('check')}scelta</small>`:''}</th>`).join('')}</tr></thead>
+    <tbody>${(c.righe||[]).map(r=>`<tr><th>${esc(r.criterio)}</th>${col.map((_,k)=>`<td class="${k===c.evidenzia?'on':''}">${testo((r.valori||[])[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>${c.nota?`<p class="ar-nota">${testo(c.nota)}</p>`:''}</div>`;
+}
+function schedaScelta(s, k){
+  return `<div class="card an-el ar-scheda reveal${s.stato==='scartato'?' scartato':''}" style="--i:${Math.min(k,10)}" data-el="${esc(s.id)}">
+    <div class="an-ch"><span class="an-id">${esc(s.id)}</span><h4>${esc(s.titolo)}</h4>${badgeStato(s)}${badgeDisc(s)}</div>
+    ${s.domanda?`<p class="ar-dom">${esc(s.domanda)}</p>`:''}
+    ${s.decisione?`<div class="ar-dec">${icon('check')}<div><b>Decisione${(s.decisioni||[]).length?' · '+s.decisioni.map(esc).join(', '):''}</b><span>${testo(s.decisione)}</span></div></div>`
+      : s.sintesi?`<p class="ar-sintesi">${esc(s.sintesi)}</p>`:''}
+    ${(s.contesto||[]).length?`<div class="ar-ctx">${s.contesto.map(p=>`<p>${testo(p)}</p>`).join('')}</div>`:''}
+    ${(s.confronti||[]).map(confrontoHTML).join('')}
+    ${s.proposta?`<div class="an-prop"><div class="an-prop-hd">${icon('sparkles')}<span>Proposta di Claude</span></div><div class="an-prop-testo">${testo(s.proposta)}</div></div>`:''}
+    ${chips([...(s.idee||[]), ...(s.requisiti||[]), ...(s.decisioni||[])])}
+    ${s.appunti?`<div class="an-note"><b>I tuoi appunti:</b> ${testo(s.appunti)}</div>`:''}
+    ${s.discutere&&s.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span><b>Da discutere:</b> ${esc(s.notaDiscussione)}</span></div>`:''}
+    ${s.stato==='scartato'?(s.motivo?`<div class="an-muted">Scartata: ${esc(s.motivo)}</div>`:'')
+      : online?`<div class="an-az"><button class="btn ghost" data-ar-modifica="${esc(s.id)}">${icon('pen')}<span>Appunti e da discutere</span></button></div>`:''}
+  </div>`;
+}
+function vScelte(){
+  const l = elenco();
+  const conScartate = (X.scelte||[]).some(s=>s.stato==='scartato');
+  return `
+    <div class="section-head"><div><h3>Scelte tecnologiche</h3><p>Per ogni scelta: cosa si decide, le alternative a confronto, la proposta di Claude e la decisione. Sul telefono le tabelle scorrono di lato.</p></div>
+      <div class="btns">${online?`<button class="btn primary" data-ar-nuova>${icon('plus')}<span>Scelta da valutare</span></button>`:''}</div></div>
+    ${conScartate?`<div class="an-toolbar"><label class="an-toggle"><input type="checkbox" data-ar-scartate ${mostraScartate?'checked':''}> Mostra scartate</label></div>`:''}
+    ${l.length ? `<div class="ar-schede">${l.map(schedaScelta).join('')}</div>` : vuotoBox('Nessuna scelta ancora.')}`;
+}
+function idDecisioni(){
+  const ids = new Set();
+  attive().forEach(s=>(s.decisioni||[]).forEach(d=>ids.add(d)));
+  (X.vincoli||[]).filter(v=>String(v).startsWith('D-')).forEach(d=>ids.add(d));
+  return [...ids].filter(decisione).sort((a,b)=>a.localeCompare(b,'it',{numeric:true}));
+}
+function vDecisioni(){
+  const ids = idDecisioni();
+  return `
+    <div class="section-head"><div><h3>Decisioni della fase</h3><p>Le decisioni prese sulle scelte tecnologiche e i vincoli già decisi prima. Sono registrate anche nel brainstorming (scheda Decisioni della home).</p></div></div>
+    ${ids.length ? `<div class="an-reqs">${ids.map((id,k)=>{ const d = decisione(id), da = attive().filter(s=>(s.decisioni||[]).includes(id));
+      return `<div class="card an-el reveal" style="--i:${Math.min(k,14)}" data-el="${esc(id)}">
+        <div class="an-ch"><span class="an-id">${esc(id)}</span><h4>${G.fmtDate(d.data||'')}${d.fonte?' · '+esc(d.fonte):''}</h4>${da.length?'':'<span class="an-badge">Vincolo di partenza</span>'}</div>
+        <p class="an-def">${testo(d.testo)}</p>
+        ${da.length?`<div class="an-chips">${da.map(s=>`<a class="an-chip ref" href="#architettura/scelte/${esc(s.id)}"><b>${esc(s.id)}</b>${esc(s.titolo)}</a>`).join('')}</div>`:''}</div>`; }).join('')}</div>`
+      : vuotoBox('Nessuna decisione ancora.')}`;
+}
+function vDiscutere(){
+  const l = daDiscutere();
+  return `
+    <div class="section-head"><div><h3>Da discutere con Claude</h3><p>Le scelte che hai segnato per ragionarci insieme. In chat basta dire <i>"vediamo i punti da discutere"</i>.</p></div></div>
+    ${l.length ? `<div class="an-reqs">${l.map((s,k)=>`<div class="card an-el reveal" style="--i:${Math.min(k,14)}" data-el="${esc(s.id)}">
+      <div class="an-ch"><span class="an-id">${esc(s.id)}</span><h4>${esc(s.titolo)}</h4>${badgeStato(s)}</div>
+      ${s.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span>${esc(s.notaDiscussione)}</span></div>`:''}
+      <div class="btns"><a class="btn" href="#architettura/scelte/${esc(s.id)}">Apri</a>${online?`<button class="btn ghost" data-ar-fatto="${esc(s.id)}">${icon('check')}<span>Discusso</span></button>`:''}</div></div>`).join('')}</div>`
+      : vuotoBox('Niente da discutere. Su una scelta premi "Appunti e da discutere" per ritrovarla qui.')}`;
+}
+
+/* ---------- pannello laterale: nuova scelta, appunti, da discutere, scarto ---------- */
+const ed = document.createElement('aside');
+ed.className = 'drawer an-ed'; ed.id = 'arEd'; ed.setAttribute('aria-hidden','true'); ed.setAttribute('role','dialog');
+document.body.appendChild(ed);
+let form = null;
+function apriEditor(id){
+  const el = id ? X.scelte.find(x=>x.id===id) : null;
+  form = {id:el?el.id:null, base:el?el.aggiornato:null, dirty:false, conflitto:null,
+    val:{titolo:el?el.titolo:'', domanda:el?el.domanda||'':'', appunti:el?el.appunti||'':'', discutere:!!(el&&el.discutere), notaDiscussione:el?el.notaDiscussione||'':''}};
+  disegnaEditor();
+  ed.classList.add('open'); overlay.classList.add('open'); ed.setAttribute('aria-hidden','false');
+  setTimeout(()=>{ const f = ed.querySelector(id?'[data-f="appunti"]':'[data-f="titolo"]'); if(f) f.focus(); }, 280);
+}
+function chiudiEditor(forza){
+  if(!form) return;
+  if(!forza && form.dirty && !confirm('Chiudere senza salvare le modifiche?')) return;
+  form = null;
+  ed.classList.remove('open'); ed.setAttribute('aria-hidden','true');
+  if(!$('#drawer').classList.contains('open')) overlay.classList.remove('open');
+}
+function disegnaEditor(){
+  const el = form.id ? X.scelte.find(x=>x.id===form.id) : null, v = form.val;
+  ed.innerHTML = `
+    <button class="icon-btn close" data-ed-chiudi aria-label="Chiudi">${icon('x')}</button>
+    <div class="hd"><div class="ic">${icon('layers')}</div><div><div class="an-ed-k">${el?esc(el.id)+' · ':''}Scelta tecnologica</div><h2>${el?esc(el.titolo):'Nuova scelta da valutare'}</h2></div></div>
+    ${form.conflitto?`<div class="an-conf">${icon('help')}<div><b>Questa scelta è stata modificata altrove</b> (probabilmente da Claude in chat) dopo che l'hai aperta. Il tuo testo è ancora qui sotto.
+      <pre>${esc(JSON.stringify({titolo:form.conflitto.titolo, stato:form.conflitto.stato, appunti:form.conflitto.appunti||'', daDiscutere:form.conflitto.notaDiscussione||''}, null, 1))}</pre>
+      <div class="btns"><button class="btn primary" data-ed-forza>Salva comunque il mio</button><button class="btn" data-ed-prendi>Usa la versione attuale</button></div></div></div>`:''}
+    <form class="an-form" novalidate>
+      <div class="an-f"><label class="an-lab" for="ar_titolo">Scelta *</label><input id="ar_titolo" data-f="titolo" value="${esc(v.titolo)}" placeholder="Es. Backup dei dati"></div>
+      <div class="an-f"><label class="an-lab" for="ar_dom">Cosa c'è da decidere</label><input id="ar_dom" data-f="domanda" value="${esc(v.domanda)}" placeholder="Es. Dove e ogni quanto si copiano i dati?"></div>
+      <div class="an-f"><label class="an-lab" for="ar_app">I tuoi appunti</label><textarea id="ar_app" data-f="appunti" rows="4" placeholder="Idee, dubbi, preferenze: Claude li legge quando ne parlate">${esc(v.appunti)}</textarea></div>
+      <div class="an-f an-disc"><label class="an-toggle"><input type="checkbox" data-f="discutere" ${v.discutere?'checked':''}> ${icon('sparkles')} Da discutere con Claude</label>
+        ${v.discutere?`<textarea data-f="notaDiscussione" rows="2" placeholder="Cosa vuoi chiarire?">${esc(v.notaDiscussione)}</textarea>`:''}</div>
+      ${el?'<p class="an-muted">Alternative, confronti, proposta e decisione li registra Claude in chat.</p>':''}
+      <div class="btns an-ed-btns"><button class="btn primary" type="submit" data-ed-salva>Salva</button><button class="btn" type="button" data-ed-chiudi>Annulla</button>
+        ${el && el.stato!=='scartato'?`<button class="btn ghost danger" type="button" data-ed-scarta>Scarta…</button>`:''}</div>
+      <div class="an-scarta" hidden><input data-motivo placeholder="Perché la scarti? (resta nello storico)"><button class="btn" type="button" data-ed-scarta-ok>Conferma</button></div>
+    </form>
+    ${el && (el.storia||[]).length?`<h6>Storia</h6><ul class="an-storia">${el.storia.slice().reverse().map(s=>`<li>${esc(String(s.data).replace('T',' ').slice(0,16))} · ${esc(s.testo)}</li>`).join('')}</ul>`:''}`;
+}
+function leggiForm(){ ed.querySelectorAll('[data-f]').forEach(i=>{ form.val[i.dataset.f] = i.type==='checkbox' ? i.checked : i.value; }); }
+async function inviaForm(forza){
+  leggiForm();
+  const v = form.val;
+  if(!String(v.titolo).trim()){ avviso('Scrivi il nome della scelta', 'err'); return; }
+  const dati = {titolo:v.titolo.trim(), domanda:v.domanda.trim(), appunti:v.appunti.trim(), discutere:!!v.discutere, notaDiscussione:v.discutere?String(v.notaDiscussione).trim():''};
+  const op = form.id ? {azione:'modifica', tipo:'scelte', id:form.id, base:forza?form.conflitto.aggiornato:form.base, dati} : {azione:'crea', tipo:'scelte', dati};
+  const btn = ed.querySelector('[data-ed-salva]'); if(btn){ btn.disabled = true; btn.textContent = 'Salvataggio…'; }
+  try{
+    const r = await salva(op);
+    if(r && r.conflitto){ form.conflitto = r.conflitto; disegnaEditor(); ed.scrollTop = 0; return; }
+    chiudiEditor(true);
+    avviso((op.azione==='crea'?'Creata ':'Salvata ')+r.id);
+    if(op.azione==='crea') location.hash = '#architettura/scelte/'+r.id;
+  }catch(e){ avviso(e.message, 'err'); if(btn){ btn.disabled = false; btn.textContent = 'Salva'; } }
+}
+ed.addEventListener('input', ()=>{ if(form) form.dirty = true; });
+ed.addEventListener('change', e=>{ if(form && e.target.matches('[data-f="discutere"]')){ leggiForm(); disegnaEditor(); } });
+ed.addEventListener('submit', e=>{ e.preventDefault(); inviaForm(false); });
+ed.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t || !form) return;
+  const d = t.dataset;
+  if('edChiudi' in d) return chiudiEditor();
+  if('edForza' in d) return inviaForm(true);
+  if('edPrendi' in d){ const id = form.id; chiudiEditor(true); return apriEditor(id); }
+  if('edScarta' in d){ const s = ed.querySelector('.an-scarta'); s.hidden = false; s.querySelector('input').focus(); return; }
+  if('edScartaOk' in d){
+    const m = ed.querySelector('[data-motivo]').value.trim(); if(!m){ avviso('Scrivi il motivo', 'err'); return; }
+    const op = {azione:'scarta', tipo:'scelte', id:form.id, base:form.base, motivo:m};
+    salva(op).then(r=>{ if(r && r.conflitto){ form.conflitto = r.conflitto; disegnaEditor(); return; } chiudiEditor(true); avviso('Scartata '+op.id); }).catch(er=>avviso(er.message,'err'));
+  }
+});
+overlay.addEventListener('click', ()=>{ if(form) chiudiEditor(); });
+addEventListener('keydown', e=>{ if(e.key==='Escape' && form){ e.stopImmediatePropagation(); chiudiEditor(); } }, true);
+
+/* ---------- azioni nella sezione ---------- */
+main.addEventListener('click', async e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  const d = t.dataset;
+  if('arNuova' in d) return apriEditor(null);
+  if(d.arModifica) return apriEditor(d.arModifica);
+  if(d.arFatto){ const el = X.scelte.find(x=>x.id===d.arFatto); if(!el) return;
+    try{ const r = await salva({azione:'modifica', tipo:'scelte', id:el.id, base:el.aggiornato, dati:{discutere:false, notaDiscussione:''}});
+      if(r&&r.conflitto) avviso('Scelta cambiata nel frattempo: riprova','err'); else avviso(el.id+' tolta da "da discutere"'); }catch(er){ avviso(er.message,'err'); } }
+});
+main.addEventListener('change', e=>{ if('arScartate' in e.target.dataset){ mostraScartate = e.target.checked; ridisegna(); } });
+
+/* ---------- riquadro nella home e blocco nella scheda di un'idea ---------- */
+function riquadroHome(corrente){
+  const av = avanzamento();
+  return `<div class="card an-home reveal${corrente?'':' piccolo'}">
+    <div class="an-home-ic">${icon('layers')}</div>
+    <div class="an-home-t"><b>Fase 3 · Architettura ${(G.fasi.find(x=>x.id==='F3')||{}).stato==='completata'?'completata':'in corso'}</b><span>${av.decise} scelte decise su ${av.tot} · ${av.valutazione} in valutazione · ${av.valutare} da valutare · ${daDiscutere().length} da discutere</span>
+      ${corrente?`<div class="an-bar"><i style="width:${av.pct}%"></i></div>`:''}</div>
+    <button class="btn${corrente?' primary':''}" data-vai-sezione="architettura">${icon('layers')}<span>Apri l'architettura</span></button></div>`;
+}
+G.extendIdeaDrawer(idea => {
+  const l = attive().filter(s=>(s.idee||[]).includes(idea.id));
+  if(!l.length) return '';
+  return `<h6>Architettura</h6><div class="an-dr">${l.map(s=>`<a href="#architettura/scelte/${esc(s.id)}" data-ar-link><span class="id">${esc(s.id)}</span>${esc(s.titolo)} · ${STATI[s.stato]||''}</a>`).join('')}</div>`;
+});
+G.onIdeaDrawerClick(e=>{ const a = e.target.closest('[data-ar-link]'); if(a){ e.preventDefault(); G.closeDrawer(); GS.vai('architettura', a.getAttribute('href')); } });
+
+/* ---------- registrazione e dati sempre freschi (Claude modifica architettura.js in chat) ---------- */
+GS.registra({id:'architettura', nome:'Architettura', fase:'F3', main,
+  prepara: async ()=>{ if(form) chiudiEditor(true); await carica(); scheletro(); },
+  apri, mostrata: moveInd,
+  chiudi: ()=>{ if(form) chiudiEditor(true); },
+  nonSalvato: ()=>!!(form && form.dirty),
+  formAperto: ()=>!!form,
+  riquadroHome
+});
+document.addEventListener('visibilitychange', async ()=>{ if(document.visibilityState==='visible' && !form && online){ await carica(); ridisegna(); } });
+carica().then(()=>GS.aggiornaHome());
 })();
 
 </script>
