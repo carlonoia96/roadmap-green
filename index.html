@@ -892,6 +892,63 @@ span.an-cella{display:inline-block;cursor:default}
 .pv-fonte:hover{text-decoration:underline}
 .pv-fonte svg.i{width:14px;height:14px;flex:none}
 @media (max-width:640px){.pv-tot-n b{font-size:32px}.pv-riga{gap:10px}}
+/* Preventivo: icona sopra il numero nelle schede in alto (gli importi in euro sono lunghi) */
+.pv-stats .stat .ic{position:static;margin-bottom:10px}
+/* importi corretti a mano */
+.pv-man{display:inline-flex;vertical-align:-2px;margin-right:5px;color:var(--warn)}
+.pv-man svg.i{width:13px;height:13px}
+.an-badge.pv-manuale{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent);border-color:transparent}
+.an-badge.pv-manuale svg.i{width:12px;height:12px}
+.pv-man-nota{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.pv-man-nota svg.i{width:15px;height:15px;flex:none;margin-top:3px;color:var(--warn)}
+.pv-imp-f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv-imp-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.pv-imp-f input{font-variant-numeric:tabular-nums}
+.pv-link{background:none;border:0;padding:0;color:var(--info);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+/* configuratore */
+.pv-cfg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.pv-cfg-l{display:flex;flex-direction:column;gap:16px}
+.pv-cfg-g{padding:6px 14px 10px}
+.pv-cfg-g .pv-gruppo{margin:12px 4px 8px}
+.pv-cfg-g .pv-gruppo em{color:var(--faint);font-weight:600}
+.pv-cfg-r{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:12px;cursor:pointer;transition:background .2s}
+.pv-cfg-r+.pv-cfg-r{border-top:1px solid var(--border)}
+.pv-cfg-r:hover{background:var(--surface-2)}
+.pv-cfg-r.fissa,.pv-cfg-r.nd{cursor:default}
+.pv-cfg-r.nd{opacity:.6}
+.pv-cfg-r input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:0}
+.pv-cfg-lock{width:18px;display:grid;place-items:center;color:var(--accent);flex:none}
+.pv-cfg-lock svg.i{width:15px;height:15px}
+.pv-cfg-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pv-cfg-t b{font-size:14px}
+.pv-cfg-t small{font-size:12px;color:var(--muted)}
+.pv-cfg-n{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pv-cfg-n b{font-size:14px;color:var(--muted)}
+.pv-cfg-r.on .pv-cfg-n b{color:var(--accent)}
+.pv-cfg-n small{font-size:11px;color:var(--faint)}
+.pv-cfg-n b.pv-nd{color:var(--faint)}
+.pv-cfg-ed{width:30px;height:30px;flex:none}
+.pv-cfg-ed svg.i{width:14px;height:14px}
+.pv-cfg-sum{position:sticky;top:84px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.pv-cfg-k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:700}
+.pv-cfg-tot{font-size:34px;line-height:1.1;color:var(--accent);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pv-cfg-sum>small{color:var(--muted);font-size:13px}
+.pv-cfg-dett{list-style:none;margin:12px 0 4px;padding:10px 0 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;font-size:13px}
+.pv-cfg-dett li{display:flex;justify-content:space-between;gap:10px}
+.pv-cfg-dett li span{color:var(--muted);min-width:0}
+.pv-cfg-dett li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pv-cfg-bud{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.pv-cfg-bud small{font-size:12px;color:var(--muted);line-height:1.4}
+.pv-cfg-bud.oltre .an-bar i{background:var(--warn)}
+.pv-cfg-bud.oltre small{color:var(--warn)}
+.pv-cfg-sum .btn{margin-top:10px;align-self:flex-start}
+@media (max-width:860px){
+  .pv-cfg{grid-template-columns:1fr}
+  .pv-cfg-sum{order:-1;top:72px;z-index:5;padding:12px 16px;gap:2px;background:var(--surface-solid)}
+  .pv-cfg-dett,.pv-cfg-sum .btn{display:none}
+  .pv-cfg-bud{margin-top:6px;gap:4px}
+}
+@media (max-width:640px){.pv-cfg-tot{font-size:28px}.pv-imp-f{grid-template-columns:1fr}.pv-cfg-n small{display:none}}
 
 </style>
 <style>
@@ -1269,8 +1326,9 @@ F["preventivo-store"] = function(module, exports, require){
 // Dati della sezione Preventivo della Roadmap (brainstorming/preventivo.js), Fase 4.
 // Funzioni pure usate da server.js e da lib/motore.js, con le regole di salvataggio dell'Analisi
 // (lib/analisi-store.js → applicaTipo): ID mai riusati, conflitti 409, storia, scarto con motivo.
-// Dalla pagina si scrivono solo titolo, appunti e "da discutere" delle voci, e si aggiungono voci
-// "da verificare": prezzi, fonti, importi e stato li registra Claude in chat, dai siti ufficiali.
+// Dalla pagina si scrivono titolo, appunti e "da discutere" delle voci, gli importi in euro (correzione
+// manuale: la voce prende importoManuale e conserva in importoUfficiale gli importi letti da Claude) e si
+// aggiungono voci "da verificare". Prezzo ufficiale, fonti, calcolo e stato li registra Claude in chat.
 'use strict';
 const fs = require('fs');
 const base = require('./analisi-store');
@@ -1278,10 +1336,11 @@ const { ErroreAnalisi, applicaTipo } = base;
 
 const STATI = ['da_verificare', 'verificata', 'confermata', 'scartato'];
 const GRUPPI = ['v1', 'facoltativa', 'assistente', 'da_definire'];
+const IMPORTI = ['mensileEur', 'annualeEur'];
 const TIPI = {
   voci: {
     lista: 'voci', prefisso: 'V-', cifre: 2, obbligatorio: 'titolo', statoIniziale: 'da_verificare',
-    campi: ['titolo', 'appunti', 'discutere', 'notaDiscussione']
+    campi: ['titolo', 'appunti', 'discutere', 'notaDiscussione', 'mensileEur', 'annualeEur']
   }
 };
 
@@ -1304,26 +1363,68 @@ function scriviPreventivo(file, data) {
   fs.renameSync(tmp, file);
 }
 
+// Importo scritto dalla pagina: numero ≥ 0 (arrotondato al centesimo) oppure null ("nessun importo").
+function importoValido(k, v) {
+  if (v === null || v === '') return null;
+  const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v;
+  if (typeof n !== 'number' || !isFinite(n) || n < 0) throw new ErroreAnalisi(400, 'Importo non valido per ' + k + ': ' + v);
+  return Math.round(n * 100) / 100;
+}
+
 // op = {azione: 'crea'|'modifica'|'scarta', tipo: 'voci' (predefinito), id, base, dati, motivo}
 function applica(data, op, now) {
   op = Object.assign({}, op, { tipo: (op && op.tipo) || 'voci' });
-  const r = applicaTipo(TIPI, data, op, now);
+  const dati = Object.assign({}, op.dati && typeof op.dati === 'object' ? op.dati : {});
+  for (const k of IMPORTI) if (k in dati) dati[k] = importoValido(k, dati[k]);
+  const prima = op.azione === 'modifica' ? (data.voci || []).find(x => x.id === op.id) : null;
+  const r = applicaTipo(TIPI, data, Object.assign(op, { dati }), now);
+  const el = r.elemento;
   if (op.azione === 'crea') {
     const lista = r.data.voci;
-    const ordine = lista.reduce((m, x) => x === r.elemento ? m : Math.max(m, Number(x.ordine) || 0), 0) + 1;
-    Object.assign(r.elemento, { ordine, gruppo: 'da_definire', mensileEur: null, annualeEur: null, decisioni: [], fonti: [] },
-      { creato: r.elemento.creato, aggiornato: r.elemento.aggiornato, storia: r.elemento.storia });
+    const ordine = lista.reduce((m, x) => x === el ? m : Math.max(m, Number(x.ordine) || 0), 0) + 1;
+    const imp = { mensileEur: 'mensileEur' in dati ? dati.mensileEur : null, annualeEur: 'annualeEur' in dati ? dati.annualeEur : null };
+    Object.assign(el, { ordine, gruppo: 'da_definire' }, imp, { decisioni: [], fonti: [] },
+      imp.mensileEur != null || imp.annualeEur != null ? { importoManuale: true } : {},
+      { creato: el.creato, aggiornato: el.aggiornato, storia: el.storia });
+  } else if (op.azione === 'modifica' && prima) {
+    const cambiati = IMPORTI.filter(k => k in dati && (prima[k] ?? null) !== dati[k]);
+    // la riga generica di applicaTipo non ripete gli importi: li racconta la riga dedicata qui sotto
+    const gen = el.storia[el.storia.length - 1];
+    if (gen && gen.data === now && gen.testo.startsWith('Modificato dalla pagina: ')) {
+      const altri = gen.testo.slice(25).split(', ').filter(k => !IMPORTI.includes(k));
+      if (!altri.length && cambiati.length) el.storia.pop(); else gen.testo = 'Modificato dalla pagina: ' + altri.join(', ');
+    }
+    if (cambiati.length) {
+      // la prima correzione a mano conserva gli importi ufficiali; tornando a quelli, la voce torna "ufficiale"
+      const uff = prima.importoUfficiale || (prima.importoManuale ? null : { mensileEur: prima.mensileEur ?? null, annualeEur: prima.annualeEur ?? null });
+      for (const k of IMPORTI) if (el[k] === undefined) el[k] = null;
+      if (uff && uff.mensileEur === el.mensileEur && uff.annualeEur === el.annualeEur) {
+        delete el.importoManuale; delete el.importoUfficiale;
+        el.storia.push({ data: now, testo: 'Importi riportati a quelli ufficiali' });
+      } else {
+        el.importoManuale = true;
+        if (uff) el.importoUfficiale = uff; else delete el.importoUfficiale;
+        const fmt = x => x == null ? '—' : x.toFixed(2).replace('.', ',') + ' €';
+        el.storia.push({ data: now, testo: 'Importo corretto a mano: ' + cambiati.map(k => (k === 'mensileEur' ? 'al mese ' : 'all\'anno ') + fmt(prima[k]) + ' → ' + fmt(el[k])).join('; ') });
+      }
+    }
   }
   return r;
 }
 
-// Totale annuo in euro delle voci attive di un gruppo (mensile × 12 + annuale).
+// Totale annuo in euro di una voce (mensile × 12 + annuale) e delle voci attive di un gruppo.
+const annuoVoce = v => (Number(v.mensileEur) || 0) * 12 + (Number(v.annualeEur) || 0);
 function totaleAnnuo(data, gruppo) {
-  return (data.voci || []).filter(v => v.stato !== 'scartato' && v.gruppo === gruppo)
-    .reduce((t, v) => t + (Number(v.mensileEur) || 0) * 12 + (Number(v.annualeEur) || 0), 0);
+  return (data.voci || []).filter(v => v.stato !== 'scartato' && v.gruppo === gruppo).reduce((t, v) => t + annuoVoce(v), 0);
 }
 
-module.exports = { preventivoVuoto, leggiPreventivo, scriviPreventivo, applica, totaleAnnuo, ErroreAnalisi, TIPI, STATI, GRUPPI };
+// Configuratore: totale annuo della prima versione (sempre inclusa) più le voci scelte (ID) degli altri gruppi.
+function totaleConfigurato(data, scelte) {
+  const s = new Set(scelte || []);
+  return (data.voci || []).filter(v => v.stato !== 'scartato' && (v.gruppo === 'v1' || s.has(v.id))).reduce((t, v) => t + annuoVoce(v), 0);
+}
+
+module.exports = { preventivoVuoto, leggiPreventivo, scriviPreventivo, applica, totaleAnnuo, totaleConfigurato, ErroreAnalisi, TIPI, STATI, GRUPPI };
 
 };
 F["caselle"] = function(module, exports, require){
@@ -4438,8 +4539,10 @@ carica().then(()=>GS.aggiornaHome());
 /* Roadmap Green — sezione Preventivo (Fase 4).
    Disegna la sezione dentro brainstorming.html (contenitore #preventivo) e si registra in roadmap-sezioni.js.
    Dati: brainstorming/preventivo.js (window.PREVENTIVO): le voci di costo del gestionale, con prezzo ufficiale,
-   calcolo, importo in euro e fonte. Dalla pagina si scrivono solo appunti, "da discutere" e nuove voci da verificare
-   (server.js → /api/preventivo); prezzi e importi li registra Claude in chat. Senza server: sola lettura. */
+   calcolo, importo in euro e fonte. Dalla pagina si scrivono appunti, "da discutere", importi corretti a mano e nuove
+   voci da verificare (server.js → /api/preventivo); prezzo ufficiale, fonti e stato li registra Claude in chat.
+   Il Configuratore somma alla prima versione le voci scelte (scelta salvata solo su questo dispositivo).
+   Senza server: sola lettura (il configuratore funziona lo stesso). */
 (function(){
 "use strict";
 const G = window.Green, GS = window.GreenSezioni;
@@ -4459,6 +4562,7 @@ const GRUPPI = [
 ];
 const TABS = [
   {id:'panoramica', l:'Panoramica', ic:'grid'},
+  {id:'configuratore', l:'Configuratore', ic:'gauge'},
   {id:'voci', l:'Voci', ic:'euro'},
   {id:'fonti', l:'Fonti', ic:'route'},
   {id:'discutere', l:'Da discutere', ic:'sparkles'}
@@ -4478,6 +4582,12 @@ const num = x => typeof x==='number' && isFinite(x);
 const annuo = v => (num(v.mensileEur)?v.mensileEur*12:0) + (num(v.annualeEur)?v.annualeEur:0);
 const haImporto = v => num(v.mensileEur) || num(v.annualeEur);
 const totale = g => delGruppo(attive(), g).reduce((t,v)=>t+annuo(v), 0);
+/* configuratore: ID delle voci aggiunte alla prima versione, salvati sul dispositivo */
+const CFG_KEY = 'green-preventivo-configuratore';
+let scelte = new Set((()=>{ try{ return JSON.parse(localStorage.getItem(CFG_KEY))||[]; }catch(e){ return []; } })());
+const salvaScelte = () => { try{ localStorage.setItem(CFG_KEY, JSON.stringify([...scelte])); }catch(e){} };
+const sceltaValida = v => v.gruppo!=='v1' && v.stato!=='scartato' && haImporto(v);
+const aggiunte = () => attive().filter(v=>scelte.has(v.id) && sceltaValida(v));
 const euro = (x, dec) => (Math.round(x*100)/100).toLocaleString('it-IT', {minimumFractionDigits:dec==null?2:dec, maximumFractionDigits:dec==null?2:dec})+' €';
 
 async function carica(){
@@ -4533,10 +4643,14 @@ const testo = t => esc(t).replace(/\n/g,'<br>');
 const vuotoBox = msg => `<div class="card empty">${msg}</div>`;
 const fonteLink = f => `<a class="pv-fonte" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${icon('route')}<span>${esc(f.titolo||f.url)}</span></a>`;
 function importo(v){
-  if(num(v.mensileEur)) return `<b>${euro(v.mensileEur)}</b><small>al mese</small>`;
+  if(num(v.mensileEur)) return `<b>${euro(v.mensileEur)}</b><small>al mese${num(v.annualeEur)?' + '+euro(v.annualeEur)+' all\'anno':''}</small>`;
   if(num(v.annualeEur)) return `<b>${euro(v.annualeEur)}</b><small>all'anno</small>`;
   return `<b class="pv-nd">—</b><small>da definire</small>`;
 }
+const ufficiale = v => { const u = v.importoUfficiale; if(!u) return 'nessun importo ufficiale';
+  return [num(u.mensileEur)?euro(u.mensileEur)+' al mese':'', num(u.annualeEur)?euro(u.annualeEur)+' all\'anno':''].filter(Boolean).join(' + ') || 'nessun importo'; };
+const segnoManuale = v => v.importoManuale ? `<span class="pv-man" title="Corretto a mano. Ufficiale: ${esc(ufficiale(v))}">${icon('pen')}</span>` : '';
+const badgeManuale = v => v.importoManuale ? `<span class="an-badge pv-manuale" title="Ufficiale: ${esc(ufficiale(v))}">${icon('pen')}Importo corretto a mano</span>` : '';
 
 /* ---------- struttura della sezione ---------- */
 let cur = {parte:'panoramica', id:null};
@@ -4556,7 +4670,7 @@ function scheletro(){
           <div class="an-back"><button class="btn" id="pvHome">${icon('bulb')}<span>Brainstorming</span></button><button class="btn" data-vai-sezione="architettura">${icon('layers')}<span>Architettura</span></button></div>
         </div>
       </div>
-      <div class="stats an-stats" id="pvStats"></div>
+      <div class="stats an-stats pv-stats" id="pvStats"></div>
     </section>
     <section class="card stepper reveal" id="pvStepper" style="--i:2">${G.stepperHTML('F4')}</section>
     ${online?'':`<div class="card an-ro reveal" style="--i:3">${icon('help')}<div>${serverVecchio
@@ -4564,7 +4678,7 @@ function scheletro(){
       : `<b>Sola lettura.</b> Per scrivere appunti o aggiungere voci avvia la Roadmap con <code>avvia-brainstorming.cmd</code> o usa la web app.`}</div></div>`}
     <nav class="tabs card" id="pvTabs"><span class="tab-ind" id="pvTabInd"></span>${TABS.map(t=>`<button class="tab" data-pvtab="${t.id}">${icon(t.ic)}<span>${t.l}</span><span class="badge" data-pvtb="${t.id}"></span></button>`).join('')}</nav>
     <section class="view active" id="pvView"></section>
-    <footer>Preventivo · i dati vivono in <code>brainstorming/preventivo.js</code>${online?': da qui appunti e nuove voci, prezzi e conti si registrano parlando con Claude':' (sola lettura)'}</footer>`;
+    <footer>Preventivo · i dati vivono in <code>brainstorming/preventivo.js</code>${online?': da qui appunti, importi corretti a mano e nuove voci; prezzi ufficiali e fonti si registrano parlando con Claude':' (sola lettura)'}</footer>`;
   $('#pvHome').onclick = () => GS.vaiHome();
   $('#pvTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-pvtab]'); if(b) location.hash = '#preventivo/'+b.dataset.pvtab; });
 }
@@ -4595,7 +4709,7 @@ function moveInd(){
 }
 addEventListener('resize', moveInd);
 
-const VISTE = {panoramica:vPanoramica, voci:vVoci, fonti:vFonti, discutere:vDiscutere};
+const VISTE = {panoramica:vPanoramica, configuratore:vConfiguratore, voci:vVoci, fonti:vFonti, discutere:vDiscutere};
 function ridisegna(){
   if(main.hidden){ GS.aggiornaHome(); return; }
   testata();
@@ -4631,7 +4745,7 @@ function tabellaGruppo(g){
   return `<div class="ar-conf"><div class="ar-conf-wrap"><table class="ar-tab pv-tab">
     <thead><tr><th>Voce</th><th>Servizio</th><th class="pv-n">Al mese</th><th class="pv-n">All'anno</th><th>Stato</th></tr></thead>
     <tbody>${l.map(v=>`<tr><th><a href="#preventivo/voci/${esc(v.id)}">${esc(v.titolo)}</a></th><td>${esc(v.servizio||'')}</td>
-      <td class="pv-n">${num(v.mensileEur)?euro(v.mensileEur):'—'}</td><td class="pv-n">${haImporto(v)?euro(annuo(v)):'—'}</td><td>${badgeStato(v)}</td></tr>`).join('')}</tbody>
+      <td class="pv-n">${segnoManuale(v)}${num(v.mensileEur)?euro(v.mensileEur):'—'}</td><td class="pv-n">${haImporto(v)?euro(annuo(v)):'—'}</td><td>${badgeStato(v)}</td></tr>`).join('')}</tbody>
     ${conTotale?`<tfoot><tr><th>Totale</th><td></td><td class="pv-n">${euro(totale(g.id)/12)}</td><td class="pv-n"><b>${euro(totale(g.id))}</b></td><td></td></tr></tfoot>`:''}
   </table></div></div>`;
 }
@@ -4640,7 +4754,8 @@ function vPanoramica(){
   const budget = decisione('D-015');
   return `
     <div class="card pv-tot reveal">
-      <div class="pv-tot-n"><span>Prima versione</span><b>${euro(v1, 0)}</b><small>all'anno, IVA esclusa · circa ${euro(v1/12, 0)} al mese</small></div>
+      <div class="pv-tot-n"><span>Prima versione</span><b>${euro(v1, 0)}</b><small>all'anno, IVA esclusa · circa ${euro(v1/12, 0)} al mese</small>
+        <a class="btn" href="#preventivo/configuratore" style="margin-top:12px;align-self:flex-start">${icon('gauge')}<span>Aggiungi altre voci</span></a></div>
       <div class="pv-tot-t">${m.nota?`<p>${esc(m.nota)}</p>`:''}
         <p class="an-muted">${m.verificatiIl?'Prezzi letti il '+esc(G.fmtDate(m.verificatiIl))+'. ':''}${m.cambio?'Cambio usato: '+esc(m.cambio)+'.':''}</p>
         ${budget?`<p class="an-muted">${esc(budget.id)} · ${esc(budget.testo)}</p>`:''}</div>
@@ -4650,11 +4765,54 @@ function vPanoramica(){
     ${GRUPPI.map(g=>{ const t = tabellaGruppo(g); return t ? `<div class="section-head" style="margin-top:28px"><div><h3>${esc(g.l)}</h3><p>${esc(g.d)}</p></div></div>${t}` : ''; }).join('')}
     ${attive().length?'':vuotoBox('Nessuna voce ancora. Le voci le registra Claude leggendo i prezzi ufficiali.')}`;
 }
+/* ---------- configuratore: prima versione fissa + voci a scelta ---------- */
+const BUDGET_MESE = 50; // D-015: meno di 50 €/mese
+function rigaCfg(v, g){
+  const fissa = g.id==='v1', ok = haImporto(v), dentro = fissa || (scelte.has(v.id) && ok);
+  const input = fissa ? `<span class="pv-cfg-lock" title="Sempre inclusa">${icon('lock')}</span>`
+    : g.id==='assistente' ? `<input type="radio" name="pvAss" data-pv-cfg="${esc(v.id)}" ${dentro?'checked':''} ${ok?'':'disabled'}>`
+    : `<input type="checkbox" data-pv-cfg="${esc(v.id)}" ${dentro?'checked':''} ${ok?'':'disabled'}>`;
+  return `<label class="pv-cfg-r${dentro?' on':''}${fissa?' fissa':''}${ok?'':' nd'}" data-cfg-r="${esc(v.id)}">${input}
+    <span class="pv-cfg-t"><b>${esc(v.titolo)}</b><small>${esc(v.servizio||'')}${ok?'':(v.servizio?' · ':'')+'importo da definire'}</small></span>
+    <span class="pv-cfg-n">${ok?`<b>${segnoManuale(v)}${euro(annuo(v))}</b><small>all'anno${num(v.mensileEur)?' · '+euro(v.mensileEur)+' al mese':''}</small>`:'<b class="pv-nd">—</b>'}</span>
+    ${online && !fissa?`<button type="button" class="icon-btn pv-cfg-ed" data-pv-modifica="${esc(v.id)}" title="Correggi l'importo" aria-label="Correggi l'importo di ${esc(v.titolo)}">${icon('pen')}</button>`:''}</label>`;
+}
+function riepilogoCfg(){
+  const v1 = totale('v1'), agg = aggiunte(), extra = agg.reduce((t,v)=>t+annuo(v), 0), tot = v1+extra, mese = tot/12;
+  const pct = Math.min(100, mese/BUDGET_MESE*100), oltre = mese > BUDGET_MESE;
+  return `<span class="pv-cfg-k">Preventivo configurato</span>
+    <b class="pv-cfg-tot">${euro(tot)}</b><small>all'anno, IVA esclusa · ${euro(mese)} al mese</small>
+    <ul class="pv-cfg-dett"><li><span>Prima versione</span><b>${euro(v1)}</b></li>
+      ${agg.map(v=>`<li><span>+ ${esc(v.titolo)}</span><b>${euro(annuo(v))}</b></li>`).join('')}</ul>
+    ${decisione('D-015')?`<div class="pv-cfg-bud${oltre?' oltre':''}" title="D-015 · budget iniziale indicativo"><div class="an-bar"><i style="width:${pct}%"></i></div>
+      <small>${oltre?`Oltre il budget indicativo di ${BUDGET_MESE} €/mese (D-015) di ${euro(mese-BUDGET_MESE)}`:`Dentro il budget indicativo di ${BUDGET_MESE} €/mese (D-015): restano ${euro(BUDGET_MESE-mese)}`}</small></div>`:''}
+    ${agg.length?`<button class="btn ghost" type="button" data-pv-cfg-reset>${icon('reset')}<span>Solo prima versione</span></button>`:''}`;
+}
+function vConfiguratore(){
+  const gruppi = GRUPPI.map(g=>{ const l = delGruppo(attive(), g.id); if(!l.length) return '';
+    const nota = g.id==='v1' ? 'Sempre incluse.' : g.id==='assistente' ? 'Alternative: se ne sceglie al massimo una.' : 'Spunta quelle da sommare.';
+    return `<div class="card pv-cfg-g"><h5 class="pv-gruppo">${icon(g.ic)}<span>${esc(g.l)}</span><em>${nota}</em></h5>
+      ${l.map(v=>rigaCfg(v, g)).join('')}
+      ${g.id==='assistente'?`<label class="pv-cfg-r${l.some(v=>scelte.has(v.id)&&haImporto(v))?'':' on'}"><input type="radio" name="pvAss" data-pv-cfg="" ${l.some(v=>scelte.has(v.id)&&haImporto(v))?'':'checked'}><span class="pv-cfg-t"><b>Nessun assistente</b></span><span class="pv-cfg-n"><b>0,00 €</b></span></label>`:''}</div>`; }).join('');
+  return `
+    <div class="section-head"><div><h3>Configuratore</h3><p>Si parte dalla prima versione, che c'è sempre: aggiungi le altre voci per vedere a quanto arriva il preventivo. La scelta resta su questo dispositivo e non cambia i dati.${online?' Con la matita correggi un importo che non torna con i costi veri.':''}</p></div></div>
+    <div class="pv-cfg">
+      <div class="pv-cfg-l">${gruppi || vuotoBox('Nessuna voce ancora.')}</div>
+      <aside class="card pv-cfg-sum" id="pvCfgSum">${riepilogoCfg()}</aside>
+    </div>`;
+}
+function aggiornaCfg(){
+  const sum = $('#pvCfgSum'); if(sum) sum.innerHTML = riepilogoCfg();
+  main.querySelectorAll('[data-cfg-r]').forEach(r=>{ const v = P.voci.find(x=>x.id===r.dataset.cfgR); if(v && v.gruppo!=='v1') r.classList.toggle('on', scelte.has(v.id) && haImporto(v)); });
+  main.querySelectorAll('input[name="pvAss"][data-pv-cfg=""]').forEach(i=>i.closest('label').classList.toggle('on', i.checked));
+}
+
 function schedaVoce(v, k){
   return `<div class="card an-el ar-scheda pv-scheda reveal${v.stato==='scartato'?' scartato':''}" style="--i:${Math.min(k,10)}" data-el="${esc(v.id)}">
-    <div class="an-ch"><span class="an-id">${esc(v.id)}</span><h4>${esc(v.titolo)}</h4>${badgeStato(v)}${badgeDisc(v)}</div>
+    <div class="an-ch"><span class="an-id">${esc(v.id)}</span><h4>${esc(v.titolo)}</h4>${badgeStato(v)}${badgeManuale(v)}${badgeDisc(v)}</div>
     <div class="pv-riga"><div class="pv-imp">${importo(v)}</div>
       <div class="pv-cosa">${v.servizio?`<b>${esc(v.servizio)}</b>`:''}${v.scelta?`<span>${esc(v.scelta)}</span>`:''}</div></div>
+    ${v.importoManuale?`<p class="pv-prezzo pv-man-nota">${icon('pen')}<span><b>Importo corretto a mano.</b> ${v.importoUfficiale?'Quello calcolato dal prezzo ufficiale era '+esc(ufficiale(v))+'.':'Non viene da un prezzo ufficiale.'}</span></p>`:''}
     ${v.prezzo?`<p class="pv-prezzo"><b>Prezzo ufficiale:</b> ${testo(v.prezzo)}</p>`:''}
     ${v.calcolo?`<p class="pv-calc"><b>Calcolo:</b> ${testo(v.calcolo)}</p>`:''}
     ${v.nota?`<p class="ar-nota">${testo(v.nota)}</p>`:''}
@@ -4663,7 +4821,7 @@ function schedaVoce(v, k){
     ${v.appunti?`<div class="an-note"><b>I tuoi appunti:</b> ${testo(v.appunti)}</div>`:''}
     ${v.discutere&&v.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span><b>Da discutere:</b> ${esc(v.notaDiscussione)}</span></div>`:''}
     ${v.stato==='scartato'?(v.motivo?`<div class="an-muted">Scartata: ${esc(v.motivo)}</div>`:'')
-      : online?`<div class="an-az"><button class="btn ghost" data-pv-modifica="${esc(v.id)}">${icon('pen')}<span>Appunti e da discutere</span></button></div>`:''}
+      : online?`<div class="an-az"><button class="btn ghost" data-pv-modifica="${esc(v.id)}">${icon('pen')}<span>Modifica importo e appunti</span></button></div>`:''}
   </div>`;
 }
 function vVoci(){
@@ -4713,10 +4871,10 @@ let form = null;
 function apriEditor(id){
   const el = id ? P.voci.find(x=>x.id===id) : null;
   form = {id:el?el.id:null, base:el?el.aggiornato:null, dirty:false, conflitto:null,
-    val:{titolo:el?el.titolo:'', appunti:el?el.appunti||'':'', discutere:!!(el&&el.discutere), notaDiscussione:el?el.notaDiscussione||'':''}};
+    val:{titolo:el?el.titolo:'', mensileEur:el&&num(el.mensileEur)?String(el.mensileEur).replace('.',','):'', annualeEur:el&&num(el.annualeEur)?String(el.annualeEur).replace('.',','):'', appunti:el?el.appunti||'':'', discutere:!!(el&&el.discutere), notaDiscussione:el?el.notaDiscussione||'':''}};
   disegnaEditor();
   ed.classList.add('open'); overlay.classList.add('open'); ed.setAttribute('aria-hidden','false');
-  setTimeout(()=>{ const f = ed.querySelector(id?'[data-f="appunti"]':'[data-f="titolo"]'); if(f) f.focus(); }, 280);
+  setTimeout(()=>{ const f = ed.querySelector(id?'[data-f="mensileEur"]':'[data-f="titolo"]'); if(f) f.focus(); }, 280);
 }
 function chiudiEditor(forza){
   if(!form) return;
@@ -4731,14 +4889,19 @@ function disegnaEditor(){
     <button class="icon-btn close" data-ed-chiudi aria-label="Chiudi">${icon('x')}</button>
     <div class="hd"><div class="ic">${icon('euro')}</div><div><div class="an-ed-k">${el?esc(el.id)+' · ':''}Voce di costo</div><h2>${el?esc(el.titolo):'Nuova voce da verificare'}</h2></div></div>
     ${form.conflitto?`<div class="an-conf">${icon('help')}<div><b>Questa voce è stata modificata altrove</b> (probabilmente da Claude in chat) dopo che l'hai aperta. Il tuo testo è ancora qui sotto.
-      <pre>${esc(JSON.stringify({titolo:form.conflitto.titolo, stato:form.conflitto.stato, appunti:form.conflitto.appunti||'', daDiscutere:form.conflitto.notaDiscussione||''}, null, 1))}</pre>
+      <pre>${esc(JSON.stringify({titolo:form.conflitto.titolo, stato:form.conflitto.stato, alMese:form.conflitto.mensileEur, allAnno:form.conflitto.annualeEur, appunti:form.conflitto.appunti||'', daDiscutere:form.conflitto.notaDiscussione||''}, null, 1))}</pre>
       <div class="btns"><button class="btn primary" data-ed-forza>Salva comunque il mio</button><button class="btn" data-ed-prendi>Usa la versione attuale</button></div></div></div>`:''}
     <form class="an-form" novalidate>
       <div class="an-f"><label class="an-lab" for="pv_titolo">Voce *</label><input id="pv_titolo" data-f="titolo" value="${esc(v.titolo)}" placeholder="Es. Certificato per la firma delle email"></div>
+      <div class="an-f"><span class="an-lab">Importo in euro, IVA esclusa</span>
+        <div class="pv-imp-f"><label>Al mese<input id="pv_mese" data-f="mensileEur" inputmode="decimal" value="${esc(v.mensileEur)}" placeholder="—"></label>
+          <label>All'anno<input id="pv_anno" data-f="annualeEur" inputmode="decimal" value="${esc(v.annualeEur)}" placeholder="—"></label></div>
+        <small class="an-muted">${el&&el.importoManuale?`Importo già corretto a mano. ${el.importoUfficiale?`Quello ufficiale era ${esc(ufficiale(el))}. <button type="button" class="pv-link" data-ed-ufficiale>Rimetti quello ufficiale</button>`:''}`
+          : 'Correggilo se non torna con i costi veri: la voce lo segnala come "corretto a mano" e conserva l\'importo ufficiale. Vuoto = nessun importo.'}</small></div>
       <div class="an-f"><label class="an-lab" for="pv_app">I tuoi appunti</label><textarea id="pv_app" data-f="appunti" rows="4" placeholder="Dubbi, preferenze, prezzi che conosci già: Claude li legge quando ne parlate">${esc(v.appunti)}</textarea></div>
       <div class="an-f an-disc"><label class="an-toggle"><input type="checkbox" data-f="discutere" ${v.discutere?'checked':''}> ${icon('sparkles')} Da discutere con Claude</label>
         ${v.discutere?`<textarea data-f="notaDiscussione" rows="2" placeholder="Cosa vuoi chiarire?">${esc(v.notaDiscussione)}</textarea>`:''}</div>
-      <p class="an-muted">${el?'Prezzo, calcolo, importo e fonte li registra Claude in chat, leggendo il sito ufficiale del fornitore.':'Claude cercherà il prezzo sul sito ufficiale e completerà la voce.'}</p>
+      <p class="an-muted">${el?'Prezzo ufficiale, calcolo e fonte li registra Claude in chat, leggendo il sito ufficiale del fornitore. Se correggi l\'importo, scrivi negli appunti da dove viene (fattura, listino…).':'Claude cercherà il prezzo sul sito ufficiale e completerà la voce.'}</p>
       <div class="btns an-ed-btns"><button class="btn primary" type="submit" data-ed-salva>Salva</button><button class="btn" type="button" data-ed-chiudi>Annulla</button>
         ${el && el.stato!=='scartato'?`<button class="btn ghost danger" type="button" data-ed-scarta>Scarta…</button>`:''}</div>
       <div class="an-scarta" hidden><input data-motivo placeholder="Perché la scarti? (resta nello storico)"><button class="btn" type="button" data-ed-scarta-ok>Conferma</button></div>
@@ -4750,7 +4913,16 @@ async function inviaForm(forza){
   leggiForm();
   const v = form.val;
   if(!String(v.titolo).trim()){ avviso('Scrivi il nome della voce', 'err'); return; }
+  const imp = {};
+  for(const k of ['mensileEur','annualeEur']){
+    const t = String(v[k]||'').trim().replace(/\s|€/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');
+    if(t==='') imp[k] = null;
+    else { const n = Number(t); if(!isFinite(n) || n<0){ avviso('Importo non valido: '+v[k], 'err'); return; } imp[k] = Math.round(n*100)/100; }
+  }
+  const el = form.id ? P.voci.find(x=>x.id===form.id) : null;
   const dati = {titolo:v.titolo.trim(), appunti:v.appunti.trim(), discutere:!!v.discutere, notaDiscussione:v.discutere?String(v.notaDiscussione).trim():''};
+  // gli importi si mandano solo se cambiati (così una voce resta "ufficiale" se li lasci come sono)
+  for(const k of ['mensileEur','annualeEur']) if(el ? (num(el[k])?el[k]:null)!==imp[k] : imp[k]!=null) dati[k] = imp[k];
   const op = form.id ? {azione:'modifica', tipo:'voci', id:form.id, base:forza?form.conflitto.aggiornato:form.base, dati} : {azione:'crea', tipo:'voci', dati};
   const btn = ed.querySelector('[data-ed-salva]'); if(btn){ btn.disabled = true; btn.textContent = 'Salvataggio…'; }
   try{
@@ -4769,6 +4941,9 @@ ed.addEventListener('click', e=>{
   const d = t.dataset;
   if('edChiudi' in d) return chiudiEditor();
   if('edForza' in d) return inviaForm(true);
+  if('edUfficiale' in d){ const el = P.voci.find(x=>x.id===form.id), u = el && el.importoUfficiale; if(!u) return;
+    leggiForm(); form.val.mensileEur = num(u.mensileEur)?String(u.mensileEur).replace('.',','):''; form.val.annualeEur = num(u.annualeEur)?String(u.annualeEur).replace('.',','):'';
+    form.dirty = true; disegnaEditor(); return; }
   if('edPrendi' in d){ const id = form.id; chiudiEditor(true); return apriEditor(id); }
   if('edScarta' in d){ const s = ed.querySelector('.an-scarta'); s.hidden = false; s.querySelector('input').focus(); return; }
   if('edScartaOk' in d){
@@ -4785,12 +4960,21 @@ main.addEventListener('click', async e=>{
   const t = e.target.closest('button'); if(!t) return;
   const d = t.dataset;
   if('pvNuova' in d) return apriEditor(null);
+  if('pvCfgReset' in d){ scelte.clear(); salvaScelte(); return ridisegna(); }
   if(d.pvModifica) return apriEditor(d.pvModifica);
   if(d.pvFatto){ const el = P.voci.find(x=>x.id===d.pvFatto); if(!el) return;
     try{ const r = await salva({azione:'modifica', tipo:'voci', id:el.id, base:el.aggiornato, dati:{discutere:false, notaDiscussione:''}});
       if(r&&r.conflitto) avviso('Voce cambiata nel frattempo: riprova','err'); else avviso(el.id+' tolta da "da discutere"'); }catch(er){ avviso(er.message,'err'); } }
 });
-main.addEventListener('change', e=>{ if('pvScartate' in e.target.dataset){ mostraScartate = e.target.checked; ridisegna(); } });
+main.addEventListener('change', e=>{
+  const t = e.target;
+  if('pvScartate' in t.dataset){ mostraScartate = t.checked; ridisegna(); return; }
+  if('pvCfg' in t.dataset){
+    if(t.name==='pvAss'){ delGruppo(P.voci, 'assistente').forEach(v=>scelte.delete(v.id)); if(t.dataset.pvCfg) scelte.add(t.dataset.pvCfg); }
+    else if(t.checked) scelte.add(t.dataset.pvCfg); else scelte.delete(t.dataset.pvCfg);
+    salvaScelte(); aggiornaCfg();
+  }
+});
 
 /* ---------- riquadro nella home ---------- */
 function riquadroHome(corrente){
