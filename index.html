@@ -859,6 +859,40 @@ span.an-cella{display:inline-block;cursor:default}
 .ar-nota{margin:6px 2px 0;font-size:12px;color:var(--faint)}
 #architettura .an-el{scroll-margin-top:84px}
 
+/* ---------- Sezione Preventivo (Fase 4) ---------- */
+#preventivo .an-el{scroll-margin-top:84px}
+.an-badge.pv-st-verificata,.an-badge.pv-st-confermata{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.an-badge.pv-st-da_verificare{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent);border-color:transparent}
+.pv-tot{display:flex;gap:22px;align-items:center;padding:20px 22px;flex-wrap:wrap}
+.pv-tot-n{display:flex;flex-direction:column;min-width:190px}
+.pv-tot-n span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:700}
+.pv-tot-n b{font-size:38px;line-height:1.1;color:var(--accent);letter-spacing:-.02em}
+.pv-tot-n small{color:var(--muted);font-size:13px}
+.pv-tot-t{flex:1;min-width:220px}
+.pv-tot-t p{margin:0 0 6px;font-size:14px;line-height:1.5}
+.pv-tab{min-width:520px}
+.pv-tab .pv-n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pv-tab tbody th a{color:var(--text);text-decoration:none}
+.pv-tab tbody th a:hover{color:var(--accent);text-decoration:underline}
+.pv-tab tfoot th,.pv-tab tfoot td{padding:9px 10px;border-top:2px solid var(--border);background:var(--surface-2)}
+.pv-tab tfoot b{color:var(--accent)}
+.pv-gruppo{display:flex;align-items:center;gap:8px;margin:26px 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.pv-gruppo em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;color:var(--accent);font-weight:700}
+.pv-gruppo:first-of-type{margin-top:8px}
+.pv-riga{display:flex;gap:16px;align-items:center;margin:12px 0 4px;flex-wrap:wrap}
+.pv-imp{display:flex;flex-direction:column;min-width:110px;padding:10px 14px;border-radius:14px;background:var(--accent-soft)}
+.pv-imp b{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+.pv-imp b.pv-nd{color:var(--faint)}
+.pv-imp small{font-size:12px;color:var(--muted)}
+.pv-cosa{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px;font-size:14px;line-height:1.45}
+.pv-cosa span{color:var(--muted)}
+.pv-prezzo,.pv-calc{margin:8px 0 0;font-size:14px;line-height:1.5}
+.pv-fonti{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;font-size:13px}
+.pv-fonte{display:inline-flex;align-items:center;gap:5px;color:var(--info);text-decoration:none;font-weight:600;word-break:break-word}
+.pv-fonte:hover{text-decoration:underline}
+.pv-fonte svg.i{width:14px;height:14px;flex:none}
+@media (max-width:640px){.pv-tot-n b{font-size:32px}.pv-riga{gap:10px}}
+
 </style>
 <style>
 .app-bar{position:relative;z-index:30;display:flex;align-items:center;gap:8px;min-width:0;
@@ -958,6 +992,7 @@ span.an-cella{display:inline-block;cursor:default}
   </main>
   <main id="analisi" hidden></main>
   <main id="architettura" hidden></main>
+  <main id="preventivo" hidden></main>
 </div>
 <div id="phaseFx" aria-hidden="true"></div>
 
@@ -1230,6 +1265,67 @@ function applica(data, op, now) {
 module.exports = { architetturaVuota, leggiArchitettura, scriviArchitettura, applica, ErroreAnalisi, TIPI, STATI };
 
 };
+F["preventivo-store"] = function(module, exports, require){
+// Dati della sezione Preventivo della Roadmap (brainstorming/preventivo.js), Fase 4.
+// Funzioni pure usate da server.js e da lib/motore.js, con le regole di salvataggio dell'Analisi
+// (lib/analisi-store.js → applicaTipo): ID mai riusati, conflitti 409, storia, scarto con motivo.
+// Dalla pagina si scrivono solo titolo, appunti e "da discutere" delle voci, e si aggiungono voci
+// "da verificare": prezzi, fonti, importi e stato li registra Claude in chat, dai siti ufficiali.
+'use strict';
+const fs = require('fs');
+const base = require('./analisi-store');
+const { ErroreAnalisi, applicaTipo } = base;
+
+const STATI = ['da_verificare', 'verificata', 'confermata', 'scartato'];
+const GRUPPI = ['v1', 'facoltativa', 'assistente', 'da_definire'];
+const TIPI = {
+  voci: {
+    lista: 'voci', prefisso: 'V-', cifre: 2, obbligatorio: 'titolo', statoIniziale: 'da_verificare',
+    campi: ['titolo', 'appunti', 'discutere', 'notaDiscussione']
+  }
+};
+
+function preventivoVuoto() {
+  return { meta: { aggiornato: null, cambio: null, verificatiIl: null, nota: '' }, vincoli: [], voci: [] };
+}
+
+function leggiPreventivo(file) {
+  let s;
+  try { s = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return preventivoVuoto(); throw e; }
+  const data = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+  const vuoto = preventivoVuoto();
+  for (const k of Object.keys(vuoto)) if (data[k] == null) data[k] = vuoto[k];
+  return data;
+}
+
+function scriviPreventivo(file, data) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, 'window.PREVENTIVO = ' + JSON.stringify(data, null, 2) + ';\n', 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+// op = {azione: 'crea'|'modifica'|'scarta', tipo: 'voci' (predefinito), id, base, dati, motivo}
+function applica(data, op, now) {
+  op = Object.assign({}, op, { tipo: (op && op.tipo) || 'voci' });
+  const r = applicaTipo(TIPI, data, op, now);
+  if (op.azione === 'crea') {
+    const lista = r.data.voci;
+    const ordine = lista.reduce((m, x) => x === r.elemento ? m : Math.max(m, Number(x.ordine) || 0), 0) + 1;
+    Object.assign(r.elemento, { ordine, gruppo: 'da_definire', mensileEur: null, annualeEur: null, decisioni: [], fonti: [] },
+      { creato: r.elemento.creato, aggiornato: r.elemento.aggiornato, storia: r.elemento.storia });
+  }
+  return r;
+}
+
+// Totale annuo in euro delle voci attive di un gruppo (mensile × 12 + annuale).
+function totaleAnnuo(data, gruppo) {
+  return (data.voci || []).filter(v => v.stato !== 'scartato' && v.gruppo === gruppo)
+    .reduce((t, v) => t + (Number(v.mensileEur) || 0) * 12 + (Number(v.annualeEur) || 0), 0);
+}
+
+module.exports = { preventivoVuoto, leggiPreventivo, scriviPreventivo, applica, totaleAnnuo, ErroreAnalisi, TIPI, STATI, GRUPPI };
+
+};
 F["caselle"] = function(module, exports, require){
 // Caselle della Roadmap: risposte alle domande aperte del brainstorming (risposte.json)
 // e bozze di idee nuove (bozze.json). Funzioni pure: le usano server.js (Roadmap locale)
@@ -1307,11 +1403,12 @@ F["motore"] = function(module, exports, require){
 const store = require('./analisi-store');
 const caselle = require('./caselle');
 const arch = require('./architettura-store');
+const prev = require('./preventivo-store');
 
-const ENDPOINT = ['/api/risposte', '/api/bozze', '/api/analisi', '/api/risposte-questionario', '/api/architettura'];
+const ENDPOINT = ['/api/risposte', '/api/bozze', '/api/analisi', '/api/risposte-questionario', '/api/architettura', '/api/preventivo'];
 
 // stato = { data: <data.js>, analisi: <analisi.js>, risposte: {risposte}, bozze: {bozze}, rq: {risposte},
-//          architettura: <architettura.js> }
+//          architettura: <architettura.js>, preventivo: <preventivo.js> }
 // Modifica `stato` e restituisce il corpo della risposta che darebbe il server.
 // Lancia ErroreAnalisi / ErroreCasella (con .codice ed eventuale .attuale) come il server.
 function applica(stato, op, now) {
@@ -1332,6 +1429,11 @@ function applica(stato, op, now) {
       const r = arch.applica(stato.architettura || arch.architetturaVuota(), body, now);
       stato.architettura = r.data;
       return { architettura: r.data, elemento: r.elemento };
+    }
+    case '/api/preventivo': {
+      const r = prev.applica(stato.preventivo || prev.preventivoVuoto(), body, now);
+      stato.preventivo = r.data;
+      return { preventivo: r.data, elemento: r.elemento };
     }
     case '/api/risposte-questionario': {
       stato.rq = store.salvaRispostaQuestionario(stato.rq || { risposte: [] }, stato.analisi, body, now);
@@ -1369,9 +1471,9 @@ const CFG = window.__GREEN_PWA || {};
 const K_TOKEN = 'green-pwa-token';
 const motore = window.__greenRequire('./motore');
 const FILES = {data:'brainstorming/data.js', analisi:'brainstorming/analisi.js', risposte:'brainstorming/risposte.json',
-  bozze:'brainstorming/bozze.json', rq:'brainstorming/risposte-questionario.json', architettura:'brainstorming/architettura.js'};
-const VUOTI = {risposte:{risposte:[]}, bozze:{bozze:[]}, rq:{risposte:[]}, architettura:{meta:{aggiornato:null}, vincoli:[], scelte:[]}};
-const TOCCA = {'/api/risposte':['risposte'], '/api/bozze':['bozze'], '/api/analisi':['analisi'], '/api/risposte-questionario':['rq','analisi'], '/api/architettura':['architettura']};
+  bozze:'brainstorming/bozze.json', rq:'brainstorming/risposte-questionario.json', architettura:'brainstorming/architettura.js', preventivo:'brainstorming/preventivo.js'};
+const VUOTI = {risposte:{risposte:[]}, bozze:{bozze:[]}, rq:{risposte:[]}, architettura:{meta:{aggiornato:null}, vincoli:[], scelte:[]}, preventivo:{meta:{aggiornato:null}, vincoli:[], voci:[]}};
+const TOCCA = {'/api/risposte':['risposte'], '/api/bozze':['bozze'], '/api/analisi':['analisi'], '/api/risposte-questionario':['rq','analisi'], '/api/architettura':['architettura'], '/api/preventivo':['preventivo']};
 const clona = o => JSON.parse(JSON.stringify(o));
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} };
@@ -1396,6 +1498,7 @@ const parseJs = s => JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1))
 const serializza = {
   analisi: a => 'window.ANALISI = ' + JSON.stringify(a, null, 2) + ';\n',
   architettura: a => 'window.ARCHITETTURA = ' + JSON.stringify(a, null, 2) + ';\n',
+  preventivo: a => 'window.PREVENTIVO = ' + JSON.stringify(a, null, 2) + ';\n',
   risposte: o => JSON.stringify(o, null, 2) + '\n', bozze: o => JSON.stringify(o, null, 2) + '\n', rq: o => JSON.stringify(o, null, 2) + '\n'
 };
 
@@ -1405,7 +1508,7 @@ async function leggiTutto(){
   await Promise.all(Object.entries(FILES).map(async ([k, p]) => {
     try{
       const t = await gh(`${repo}/contents/${p}?ref=${sha}`, {raw:true, headers:{'Accept':'application/vnd.github.raw+json'}});
-      nuovo[k] = (k === 'data' || k === 'analisi' || k === 'architettura') ? parseJs(t) : JSON.parse(t);
+      nuovo[k] = (k === 'data' || k === 'analisi' || k === 'architettura' || k === 'preventivo') ? parseJs(t) : JSON.parse(t);
     }catch(e){
       if(e.status === 404 && VUOTI[k]) nuovo[k] = clona(VUOTI[k]); else throw e;
     }
@@ -1438,6 +1541,7 @@ function messaggio(ep, b){
     : ep === '/api/risposte-questionario' ? (b.testo ? 'risposta del committente a ' : 'ritirata la risposta del committente a ') + b.domanda
     : ep === '/api/bozze' ? 'bozza ' + (b.azione === 'crea' ? 'nuova' : (b.azione || '') + ' ' + (b.id || ''))
     : ep === '/api/architettura' ? 'architettura: ' + [b.azione, b.id].filter(Boolean).join(' ')
+    : ep === '/api/preventivo' ? 'preventivo: ' + [b.azione, b.id].filter(Boolean).join(' ')
     : 'analisi: ' + [b.azione, b.tipo, b.id].filter(Boolean).join(' ');
   return 'Roadmap app: ' + cosa.trim();
 }
@@ -1457,7 +1561,7 @@ window.fetch = async function(url, opts){
     return risposta(400, {errore:'Le risposte sono già nel repository: per integrarle scrivi a Claude /integra'});
   }
   if(!TOCCA[ep]) return risposta(404, {errore:'Non trovato'});
-  if(metodo === 'GET') return risposta(200, clona(ep === '/api/risposte' ? stato.risposte : ep === '/api/bozze' ? stato.bozze : ep === '/api/analisi' ? stato.analisi : ep === '/api/architettura' ? stato.architettura : stato.rq));
+  if(metodo === 'GET') return risposta(200, clona(ep === '/api/risposte' ? stato.risposte : ep === '/api/bozze' ? stato.bozze : ep === '/api/analisi' ? stato.analisi : ep === '/api/architettura' ? stato.architettura : ep === '/api/preventivo' ? stato.preventivo : stato.rq));
   let body;
   try{ body = JSON.parse(opts.body || '{}'); }catch(e){ return risposta(400, {errore:'Richiesta non valida'}); }
   return inCoda(async () => {
@@ -1517,7 +1621,7 @@ async function avvia(){
     document.getElementById('pwaBootTxt').textContent = 'GitHub non risponde (' + e.message + '). Controlla la connessione e riapri l\'app.';
     return;
   }
-  window.BRAINSTORM = stato.data; window.ANALISI = clona(stato.analisi); window.ARCHITETTURA = clona(stato.architettura);
+  window.BRAINSTORM = stato.data; window.ANALISI = clona(stato.analisi); window.ARCHITETTURA = clona(stato.architettura); window.PREVENTIVO = clona(stato.preventivo);
   document.getElementById('pwaBoot').remove(); document.getElementById('pwaLogin').remove();
   barra(); eseguiPagina();
 }
@@ -1526,6 +1630,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch
 })();
 
 </script>
+
 
 <script type="text/plain" data-pagina>
 (function(){
@@ -1649,7 +1754,7 @@ function countUp(el,to,suf){
 }
 
 /* barra delle fasi: una fase si apre se ha una sezione nella Roadmap ed è iniziata; le altre hanno il lucchetto */
-const SEZIONI_FASE = {F1:'home', F2:'analisi', F3:'architettura'};
+const SEZIONI_FASE = {F1:'home', F2:'analisi', F3:'architettura', F4:'preventivo'};
 const stLab = {completata:'Completata', in_corso:'In corso', da_fare:'Da fare'};
 function stepperHTML(qui){
   return fasi.map((f,k)=>{
@@ -2061,7 +2166,7 @@ function openIdea(id){
 }
 
 // indirizzi delle sezioni di fase (#analisi/..., #architettura/...): li gestisce roadmap-sezioni.js
-function isSezioneHash(){ return /^#(analisi|architettura)(\/|$)/.test(location.hash); }
+function isSezioneHash(){ return /^#(analisi|architettura|preventivo)(\/|$)/.test(location.hash); }
 addEventListener('hashchange',()=>{ if(isSezioneHash()) return; closeDrawer(); go((location.hash||'').slice(1)||'panoramica', true); });
 go(isSezioneHash() ? 'panoramica' : ((location.hash||'').slice(1)||'panoramica'), true);
 
@@ -4317,6 +4422,388 @@ G.onIdeaDrawerClick(e=>{ const a = e.target.closest('[data-ar-link]'); if(a){ e.
 
 /* ---------- registrazione e dati sempre freschi (Claude modifica architettura.js in chat) ---------- */
 GS.registra({id:'architettura', nome:'Architettura', fase:'F3', main,
+  prepara: async ()=>{ if(form) chiudiEditor(true); await carica(); scheletro(); },
+  apri, mostrata: moveInd,
+  chiudi: ()=>{ if(form) chiudiEditor(true); },
+  nonSalvato: ()=>!!(form && form.dirty),
+  formAperto: ()=>!!form,
+  riquadroHome
+});
+document.addEventListener('visibilitychange', async ()=>{ if(document.visibilityState==='visible' && !form && online){ await carica(); ridisegna(); } });
+carica().then(()=>GS.aggiornaHome());
+})();
+
+</script>
+<script type="text/plain" data-pagina>
+/* Roadmap Green — sezione Preventivo (Fase 4).
+   Disegna la sezione dentro brainstorming.html (contenitore #preventivo) e si registra in roadmap-sezioni.js.
+   Dati: brainstorming/preventivo.js (window.PREVENTIVO): le voci di costo del gestionale, con prezzo ufficiale,
+   calcolo, importo in euro e fonte. Dalla pagina si scrivono solo appunti, "da discutere" e nuove voci da verificare
+   (server.js → /api/preventivo); prezzi e importi li registra Claude in chat. Senza server: sola lettura. */
+(function(){
+"use strict";
+const G = window.Green, GS = window.GreenSezioni;
+if(!G || !GS) return;
+const {icon, esc} = G;
+const $ = s => document.querySelector(s);
+const main = $('#preventivo'), overlay = $('#overlay');
+if(!main) return;
+
+/* ---------- dati ---------- */
+const STATI = {da_verificare:'Da verificare', verificata:'Prezzo verificato', confermata:'Confermata', scartato:'Scartata'};
+const GRUPPI = [
+  {id:'v1', l:'Prima versione', d:'Costi fissi e d\'uso dei servizi scelti in Fase 3.', ic:'server'},
+  {id:'facoltativa', l:'Facoltative o successive', d:'Si pagano solo se servono o quando arrivano.', ic:'layers'},
+  {id:'assistente', l:'Assistente con API', d:'Da valutare: Claude dentro il gestionale, a consumo (rivede D-009).', ic:'sparkles'},
+  {id:'da_definire', l:'Da definire', d:'Voci che decide l\'utente.', ic:'help'}
+];
+const TABS = [
+  {id:'panoramica', l:'Panoramica', ic:'grid'},
+  {id:'voci', l:'Voci', ic:'euro'},
+  {id:'fonti', l:'Fonti', ic:'route'},
+  {id:'discutere', l:'Da discutere', ic:'sparkles'}
+];
+const vuoto = () => ({meta:{aggiornato:null}, vincoli:[], voci:[]});
+function normalizza(a){ const v = vuoto(); a = a && typeof a==='object' ? a : {}; for(const k of Object.keys(v)) if(a[k]==null) a[k] = v[k]; return a; }
+let P = normalizza(window.PREVENTIVO), online = false, serverVecchio = false;
+window.GreenPreventivoDati = () => P;
+const ordinate = l => l.slice().sort((a,b)=>(a.ordine??999)-(b.ordine??999) || String(a.id).localeCompare(String(b.id)));
+const attive = () => ordinate((P.voci||[]).filter(v=>v.stato!=='scartato'));
+let mostraScartate = false;
+const elenco = () => ordinate((P.voci||[]).filter(v=>mostraScartate || v.stato!=='scartato'));
+const delGruppo = (l, g) => l.filter(v=>(v.gruppo||'da_definire')===g);
+const daDiscutere = () => attive().filter(v=>v.discutere);
+const decisione = id => (G.D.decisioni||[]).find(d=>d.id===id);
+const num = x => typeof x==='number' && isFinite(x);
+const annuo = v => (num(v.mensileEur)?v.mensileEur*12:0) + (num(v.annualeEur)?v.annualeEur:0);
+const haImporto = v => num(v.mensileEur) || num(v.annualeEur);
+const totale = g => delGruppo(attive(), g).reduce((t,v)=>t+annuo(v), 0);
+const euro = (x, dec) => (Math.round(x*100)/100).toLocaleString('it-IT', {minimumFractionDigits:dec==null?2:dec, maximumFractionDigits:dec==null?2:dec})+' €';
+
+async function carica(){
+  try{
+    const r = await fetch('api/preventivo', {cache:'no-store'});
+    if(!r.ok){ serverVecchio = r.status===404 && !window.GREEN_APP; throw 0; }
+    P = normalizza(await r.json()); online = true; serverVecchio = false;
+  }catch(e){ online = false; }
+}
+async function salva(op){
+  const r = await fetch('api/preventivo', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(op)});
+  const j = await r.json().catch(()=>({}));
+  if(r.status===409 && j.attuale){
+    const k = P.voci.findIndex(x=>x.id===j.attuale.id); if(k>=0) P.voci[k] = j.attuale;
+    return {conflitto:j.attuale};
+  }
+  if(!r.ok) throw new Error(j.errore || ('Errore '+r.status));
+  P = normalizza(j.preventivo);
+  ridisegna();
+  return j.elemento;
+}
+function avviso(msg, tipo){
+  const t = document.createElement('div');
+  t.className = 'an-toast '+(tipo||''); t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('in'));
+  setTimeout(()=>{ t.classList.remove('in'); setTimeout(()=>t.remove(), 400); }, tipo==='err'?5200:2600);
+}
+function avanzamento(){
+  const l = attive(), ok = l.filter(v=>v.stato!=='da_verificare').length;
+  return {tot:l.length, verificate:ok, daVerificare:l.length-ok, pct:l.length?Math.round(ok/l.length*100):0};
+}
+
+/* ---------- riferimenti cliccabili: requisiti dell'analisi, decisioni ---------- */
+function chip(id){
+  id = String(id);
+  if(id.startsWith('R-')){
+    const a = window.GreenAnalisiDati ? window.GreenAnalisiDati() : window.ANALISI;
+    const r = ((a&&a.requisiti)||[]).find(x=>x.id===id);
+    if(!r) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<a class="an-chip ref" href="#analisi/requisiti/${esc(id)}" title="${esc(r.titolo)}"><b>${esc(id)}</b>${esc(r.titolo)}</a>`;
+  }
+  if(id.startsWith('D-')){
+    const d = decisione(id); if(!d) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<a class="an-chip ar-dchip" href="#architettura/decisioni/${esc(id)}" title="${esc(d.testo)}"><b>${esc(id)}</b>${esc(String(d.testo).slice(0,70))}</a>`;
+  }
+  return `<span class="an-chip off">${esc(id)}</span>`;
+}
+const chips = l => (l||[]).length ? `<div class="an-chips">${l.map(chip).join('')}</div>` : '';
+const badgeStato = v => `<span class="an-badge pv-st-${esc(v.stato)}">${STATI[v.stato]||esc(v.stato)}</span>`;
+const badgeDisc = x => x.discutere ? `<span class="an-badge disc" title="${esc(x.notaDiscussione||'Da discutere con Claude')}">${icon('sparkles')}Da discutere</span>` : '';
+const testo = t => esc(t).replace(/\n/g,'<br>');
+const vuotoBox = msg => `<div class="card empty">${msg}</div>`;
+const fonteLink = f => `<a class="pv-fonte" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${icon('route')}<span>${esc(f.titolo||f.url)}</span></a>`;
+function importo(v){
+  if(num(v.mensileEur)) return `<b>${euro(v.mensileEur)}</b><small>al mese</small>`;
+  if(num(v.annualeEur)) return `<b>${euro(v.annualeEur)}</b><small>all'anno</small>`;
+  return `<b class="pv-nd">—</b><small>da definire</small>`;
+}
+
+/* ---------- struttura della sezione ---------- */
+let cur = {parte:'panoramica', id:null};
+function scheletro(){
+  const f = G.fasi.find(x=>x.id==='F4') || {nome:'Preventivo', descrizione:''};
+  const k = G.fasi.indexOf(f);
+  main.innerHTML = `
+    <section class="hero an-hero">
+      <div class="card phase-card reveal">
+        <div class="ring" title="Voci con il prezzo verificato sul sito ufficiale">
+          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="50"/><circle class="val" id="pvRing" cx="60" cy="60" r="50"/></svg>
+          <div class="lbl"><div><b id="pvPct">0%</b><span>verificate</span></div></div>
+        </div>
+        <div>
+          <h2>Fase ${k+1} di ${G.fasi.length||6}: ${esc(f.nome)}</h2>
+          <p>${esc(f.descrizione||'')} Claude legge i prezzi sui siti ufficiali e fa i conti, le scelte restano tue.</p>
+          <div class="an-back"><button class="btn" id="pvHome">${icon('bulb')}<span>Brainstorming</span></button><button class="btn" data-vai-sezione="architettura">${icon('layers')}<span>Architettura</span></button></div>
+        </div>
+      </div>
+      <div class="stats an-stats" id="pvStats"></div>
+    </section>
+    <section class="card stepper reveal" id="pvStepper" style="--i:2">${G.stepperHTML('F4')}</section>
+    ${online?'':`<div class="card an-ro reveal" style="--i:3">${icon('help')}<div>${serverVecchio
+      ? `<b>Il server della Roadmap è una versione vecchia</b> e non conosce ancora il Preventivo. Chiudi la finestra nera della Roadmap già aperta e riapri <code>avvia-brainstorming.cmd</code>.`
+      : `<b>Sola lettura.</b> Per scrivere appunti o aggiungere voci avvia la Roadmap con <code>avvia-brainstorming.cmd</code> o usa la web app.`}</div></div>`}
+    <nav class="tabs card" id="pvTabs"><span class="tab-ind" id="pvTabInd"></span>${TABS.map(t=>`<button class="tab" data-pvtab="${t.id}">${icon(t.ic)}<span>${t.l}</span><span class="badge" data-pvtb="${t.id}"></span></button>`).join('')}</nav>
+    <section class="view active" id="pvView"></section>
+    <footer>Preventivo · i dati vivono in <code>brainstorming/preventivo.js</code>${online?': da qui appunti e nuove voci, prezzi e conti si registrano parlando con Claude':' (sola lettura)'}</footer>`;
+  $('#pvHome').onclick = () => GS.vaiHome();
+  $('#pvTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-pvtab]'); if(b) location.hash = '#preventivo/'+b.dataset.pvtab; });
+}
+function testata(){
+  const av = avanzamento();
+  const ring = $('#pvRing'); if(ring){
+    const C = 2*Math.PI*50; ring.style.strokeDasharray = C;
+    if(!ring.style.strokeDashoffset) ring.style.strokeDashoffset = C;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ ring.style.strokeDashoffset = C*(1-av.pct/100); }));
+  }
+  const p = $('#pvPct'); if(p) p.textContent = av.pct+'%';
+  const v1 = totale('v1');
+  const st = [
+    {l:'Prima versione all\'anno', v:euro(v1, 0), ic:'euro', c:'#16a34a', to:'panoramica'},
+    {l:'Al mese', v:euro(v1/12, 0), ic:'calendar', c:'#0ea5e9', to:'panoramica'},
+    {l:'Da verificare', v:av.daVerificare, ic:'help', c:'#f59e0b', to:'voci'},
+    {l:'Da discutere', v:daDiscutere().length, ic:'sparkles', c:'#ec4899', to:'discutere'}
+  ];
+  const box = $('#pvStats');
+  if(box) box.innerHTML = st.map((s,k)=>`<a class="card stat reveal" href="#preventivo/${s.to}" style="--i:${k+1};--c:${s.c}"><div class="ic">${icon(s.ic)}</div><div class="k">${s.v}</div><div class="l">${s.l}</div></a>`).join('');
+  const badge = {voci:av.tot, fonti:fonti().length, discutere:daDiscutere().length};
+  main.querySelectorAll('[data-pvtb]').forEach(b=>{ const n = badge[b.dataset.pvtb]; b.textContent = n||''; b.hidden = !n; });
+}
+function moveInd(){
+  const tabs = $('#pvTabs'); if(!tabs || main.hidden) return;
+  const a = tabs.querySelector('.tab.active'), ind = $('#pvTabInd'); if(!a||!ind) return;
+  ind.style.left = a.offsetLeft+'px'; ind.style.width = a.offsetWidth+'px';
+}
+addEventListener('resize', moveInd);
+
+const VISTE = {panoramica:vPanoramica, voci:vVoci, fonti:vFonti, discutere:vDiscutere};
+function ridisegna(){
+  if(main.hidden){ GS.aggiornaHome(); return; }
+  testata();
+  const v = $('#pvView'); if(!v) return;
+  const st = scrollY;
+  main.querySelectorAll('#pvTabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.pvtab===cur.parte));
+  v.innerHTML = VISTE[cur.parte]();
+  moveInd(); scrollTo(0, st);
+}
+function apri(parte, id){
+  if(!VISTE[parte]) parte = 'panoramica';
+  const cambio = parte!==cur.parte;
+  cur = {parte, id:id||null};
+  testata();
+  main.querySelectorAll('#pvTabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.pvtab===parte));
+  const v = $('#pvView');
+  v.innerHTML = VISTE[parte]();
+  moveInd();
+  const a = $('#pvTabs .tab.active'); if(a && a.scrollIntoView) a.scrollIntoView({block:'nearest', inline:'center'});
+  if(id){
+    const el = v.querySelector(`[data-el="${CSS.escape(id)}"]`);
+    if(el){ el.classList.add('flash'); setTimeout(()=>el.scrollIntoView({block:el.offsetHeight>innerHeight*.6?'start':'center', behavior:'smooth'}), 60); setTimeout(()=>el.classList.remove('flash'), 2600); }
+  } else if(cambio){
+    const tabs = $('#pvTabs'); const top = tabs.getBoundingClientRect().top + scrollY - 20; if(scrollY > top) scrollTo({top, behavior:'smooth'});
+  }
+}
+
+/* ---------- viste ---------- */
+function tabellaGruppo(g){
+  const l = delGruppo(attive(), g.id);
+  if(!l.length) return '';
+  const conTotale = g.id==='v1';
+  return `<div class="ar-conf"><div class="ar-conf-wrap"><table class="ar-tab pv-tab">
+    <thead><tr><th>Voce</th><th>Servizio</th><th class="pv-n">Al mese</th><th class="pv-n">All'anno</th><th>Stato</th></tr></thead>
+    <tbody>${l.map(v=>`<tr><th><a href="#preventivo/voci/${esc(v.id)}">${esc(v.titolo)}</a></th><td>${esc(v.servizio||'')}</td>
+      <td class="pv-n">${num(v.mensileEur)?euro(v.mensileEur):'—'}</td><td class="pv-n">${haImporto(v)?euro(annuo(v)):'—'}</td><td>${badgeStato(v)}</td></tr>`).join('')}</tbody>
+    ${conTotale?`<tfoot><tr><th>Totale</th><td></td><td class="pv-n">${euro(totale(g.id)/12)}</td><td class="pv-n"><b>${euro(totale(g.id))}</b></td><td></td></tr></tfoot>`:''}
+  </table></div></div>`;
+}
+function vPanoramica(){
+  const v1 = totale('v1'), m = P.meta||{};
+  const budget = decisione('D-015');
+  return `
+    <div class="card pv-tot reveal">
+      <div class="pv-tot-n"><span>Prima versione</span><b>${euro(v1, 0)}</b><small>all'anno, IVA esclusa · circa ${euro(v1/12, 0)} al mese</small></div>
+      <div class="pv-tot-t">${m.nota?`<p>${esc(m.nota)}</p>`:''}
+        <p class="an-muted">${m.verificatiIl?'Prezzi letti il '+esc(G.fmtDate(m.verificatiIl))+'. ':''}${m.cambio?'Cambio usato: '+esc(m.cambio)+'.':''}</p>
+        ${budget?`<p class="an-muted">${esc(budget.id)} · ${esc(budget.testo)}</p>`:''}</div>
+    </div>
+    <div class="section-head" style="margin-top:24px"><div><h3>Vincoli di partenza</h3><p>Le decisioni dell'architettura che il preventivo segue.</p></div></div>
+    <div class="card ar-vincoli reveal">${chips(P.vincoli)||'<span class="an-muted">Nessun vincolo registrato.</span>'}</div>
+    ${GRUPPI.map(g=>{ const t = tabellaGruppo(g); return t ? `<div class="section-head" style="margin-top:28px"><div><h3>${esc(g.l)}</h3><p>${esc(g.d)}</p></div></div>${t}` : ''; }).join('')}
+    ${attive().length?'':vuotoBox('Nessuna voce ancora. Le voci le registra Claude leggendo i prezzi ufficiali.')}`;
+}
+function schedaVoce(v, k){
+  return `<div class="card an-el ar-scheda pv-scheda reveal${v.stato==='scartato'?' scartato':''}" style="--i:${Math.min(k,10)}" data-el="${esc(v.id)}">
+    <div class="an-ch"><span class="an-id">${esc(v.id)}</span><h4>${esc(v.titolo)}</h4>${badgeStato(v)}${badgeDisc(v)}</div>
+    <div class="pv-riga"><div class="pv-imp">${importo(v)}</div>
+      <div class="pv-cosa">${v.servizio?`<b>${esc(v.servizio)}</b>`:''}${v.scelta?`<span>${esc(v.scelta)}</span>`:''}</div></div>
+    ${v.prezzo?`<p class="pv-prezzo"><b>Prezzo ufficiale:</b> ${testo(v.prezzo)}</p>`:''}
+    ${v.calcolo?`<p class="pv-calc"><b>Calcolo:</b> ${testo(v.calcolo)}</p>`:''}
+    ${v.nota?`<p class="ar-nota">${testo(v.nota)}</p>`:''}
+    ${(v.fonti||[]).length?`<div class="pv-fonti">${v.fonti.map(fonteLink).join('')}${v.verificatoIl?`<span class="an-muted">letto il ${esc(G.fmtDate(v.verificatoIl))}</span>`:''}</div>`:''}
+    ${chips([...(v.requisiti||[]), ...(v.decisioni||[])])}
+    ${v.appunti?`<div class="an-note"><b>I tuoi appunti:</b> ${testo(v.appunti)}</div>`:''}
+    ${v.discutere&&v.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span><b>Da discutere:</b> ${esc(v.notaDiscussione)}</span></div>`:''}
+    ${v.stato==='scartato'?(v.motivo?`<div class="an-muted">Scartata: ${esc(v.motivo)}</div>`:'')
+      : online?`<div class="an-az"><button class="btn ghost" data-pv-modifica="${esc(v.id)}">${icon('pen')}<span>Appunti e da discutere</span></button></div>`:''}
+  </div>`;
+}
+function vVoci(){
+  const l = elenco();
+  const conScartate = (P.voci||[]).some(v=>v.stato==='scartato');
+  let k = 0;
+  return `
+    <div class="section-head"><div><h3>Voci di costo</h3><p>Per ogni voce: il servizio scelto, il prezzo letto sul sito ufficiale, il calcolo e l'importo in euro (IVA esclusa).</p></div>
+      <div class="btns">${online?`<button class="btn primary" data-pv-nuova>${icon('plus')}<span>Voce da verificare</span></button>`:''}</div></div>
+    ${conScartate?`<div class="an-toolbar"><label class="an-toggle"><input type="checkbox" data-pv-scartate ${mostraScartate?'checked':''}> Mostra scartate</label></div>`:''}
+    ${l.length ? GRUPPI.map(g=>{ const lg = delGruppo(l, g.id); if(!lg.length) return '';
+      return `<h5 class="pv-gruppo">${icon(g.ic)}<span>${esc(g.l)}</span>${g.id==='v1'?`<em>${euro(totale('v1'))} all'anno</em>`:''}</h5><div class="ar-schede">${lg.map(v=>schedaVoce(v, k++)).join('')}</div>`; }).join('')
+      : vuotoBox('Nessuna voce ancora.')}`;
+}
+function fonti(){
+  const m = new Map();
+  attive().forEach(v=>(v.fonti||[]).forEach(f=>{ if(!f||!f.url) return; const x = m.get(f.url) || {f, voci:[], il:v.verificatoIl}; x.voci.push(v); m.set(f.url, x); }));
+  return [...m.values()];
+}
+function vFonti(){
+  const l = fonti(), senza = attive().filter(v=>!(v.fonti||[]).length && v.gruppo!=='da_definire');
+  return `
+    <div class="section-head"><div><h3>Pagine ufficiali consultate</h3><p>Da qui si ricontrollano i prezzi: cambiano nel tempo, prima di mandare il preventivo al committente conviene rileggerli.</p></div></div>
+    ${l.length ? `<div class="an-reqs">${l.map((x,k)=>`<div class="card an-el reveal" style="--i:${Math.min(k,14)}">
+      ${fonteLink(x.f)}${x.il?`<span class="an-muted"> · letta il ${esc(G.fmtDate(x.il))}</span>`:''}
+      <div class="an-chips">${x.voci.map(v=>`<a class="an-chip ref" href="#preventivo/voci/${esc(v.id)}"><b>${esc(v.id)}</b>${esc(v.titolo)}</a>`).join('')}</div></div>`).join('')}</div>`
+      : vuotoBox('Nessuna fonte registrata.')}
+    ${senza.length?`<div class="section-head" style="margin-top:24px"><div><h3>Voci senza fonte ufficiale</h3><p>Prezzi da leggere ancora sul sito del fornitore.</p></div></div>
+      <div class="card ar-vincoli">${senza.map(v=>`<a class="an-chip ref" href="#preventivo/voci/${esc(v.id)}"><b>${esc(v.id)}</b>${esc(v.titolo)}</a>`).join('')}</div>`:''}`;
+}
+function vDiscutere(){
+  const l = daDiscutere();
+  return `
+    <div class="section-head"><div><h3>Da discutere con Claude</h3><p>Le voci che hai segnato per ragionarci insieme. In chat basta dire <i>"vediamo i punti da discutere"</i>.</p></div></div>
+    ${l.length ? `<div class="an-reqs">${l.map((v,k)=>`<div class="card an-el reveal" style="--i:${Math.min(k,14)}" data-el="${esc(v.id)}">
+      <div class="an-ch"><span class="an-id">${esc(v.id)}</span><h4>${esc(v.titolo)}</h4>${badgeStato(v)}</div>
+      ${v.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span>${esc(v.notaDiscussione)}</span></div>`:''}
+      <div class="btns"><a class="btn" href="#preventivo/voci/${esc(v.id)}">Apri</a>${online?`<button class="btn ghost" data-pv-fatto="${esc(v.id)}">${icon('check')}<span>Discusso</span></button>`:''}</div></div>`).join('')}</div>`
+      : vuotoBox('Niente da discutere. Su una voce premi "Appunti e da discutere" per ritrovarla qui.')}`;
+}
+
+/* ---------- pannello laterale: nuova voce, appunti, da discutere, scarto ---------- */
+const ed = document.createElement('aside');
+ed.className = 'drawer an-ed'; ed.id = 'pvEd'; ed.setAttribute('aria-hidden','true'); ed.setAttribute('role','dialog');
+document.body.appendChild(ed);
+let form = null;
+function apriEditor(id){
+  const el = id ? P.voci.find(x=>x.id===id) : null;
+  form = {id:el?el.id:null, base:el?el.aggiornato:null, dirty:false, conflitto:null,
+    val:{titolo:el?el.titolo:'', appunti:el?el.appunti||'':'', discutere:!!(el&&el.discutere), notaDiscussione:el?el.notaDiscussione||'':''}};
+  disegnaEditor();
+  ed.classList.add('open'); overlay.classList.add('open'); ed.setAttribute('aria-hidden','false');
+  setTimeout(()=>{ const f = ed.querySelector(id?'[data-f="appunti"]':'[data-f="titolo"]'); if(f) f.focus(); }, 280);
+}
+function chiudiEditor(forza){
+  if(!form) return;
+  if(!forza && form.dirty && !confirm('Chiudere senza salvare le modifiche?')) return;
+  form = null;
+  ed.classList.remove('open'); ed.setAttribute('aria-hidden','true');
+  if(!$('#drawer').classList.contains('open')) overlay.classList.remove('open');
+}
+function disegnaEditor(){
+  const el = form.id ? P.voci.find(x=>x.id===form.id) : null, v = form.val;
+  ed.innerHTML = `
+    <button class="icon-btn close" data-ed-chiudi aria-label="Chiudi">${icon('x')}</button>
+    <div class="hd"><div class="ic">${icon('euro')}</div><div><div class="an-ed-k">${el?esc(el.id)+' · ':''}Voce di costo</div><h2>${el?esc(el.titolo):'Nuova voce da verificare'}</h2></div></div>
+    ${form.conflitto?`<div class="an-conf">${icon('help')}<div><b>Questa voce è stata modificata altrove</b> (probabilmente da Claude in chat) dopo che l'hai aperta. Il tuo testo è ancora qui sotto.
+      <pre>${esc(JSON.stringify({titolo:form.conflitto.titolo, stato:form.conflitto.stato, appunti:form.conflitto.appunti||'', daDiscutere:form.conflitto.notaDiscussione||''}, null, 1))}</pre>
+      <div class="btns"><button class="btn primary" data-ed-forza>Salva comunque il mio</button><button class="btn" data-ed-prendi>Usa la versione attuale</button></div></div></div>`:''}
+    <form class="an-form" novalidate>
+      <div class="an-f"><label class="an-lab" for="pv_titolo">Voce *</label><input id="pv_titolo" data-f="titolo" value="${esc(v.titolo)}" placeholder="Es. Certificato per la firma delle email"></div>
+      <div class="an-f"><label class="an-lab" for="pv_app">I tuoi appunti</label><textarea id="pv_app" data-f="appunti" rows="4" placeholder="Dubbi, preferenze, prezzi che conosci già: Claude li legge quando ne parlate">${esc(v.appunti)}</textarea></div>
+      <div class="an-f an-disc"><label class="an-toggle"><input type="checkbox" data-f="discutere" ${v.discutere?'checked':''}> ${icon('sparkles')} Da discutere con Claude</label>
+        ${v.discutere?`<textarea data-f="notaDiscussione" rows="2" placeholder="Cosa vuoi chiarire?">${esc(v.notaDiscussione)}</textarea>`:''}</div>
+      <p class="an-muted">${el?'Prezzo, calcolo, importo e fonte li registra Claude in chat, leggendo il sito ufficiale del fornitore.':'Claude cercherà il prezzo sul sito ufficiale e completerà la voce.'}</p>
+      <div class="btns an-ed-btns"><button class="btn primary" type="submit" data-ed-salva>Salva</button><button class="btn" type="button" data-ed-chiudi>Annulla</button>
+        ${el && el.stato!=='scartato'?`<button class="btn ghost danger" type="button" data-ed-scarta>Scarta…</button>`:''}</div>
+      <div class="an-scarta" hidden><input data-motivo placeholder="Perché la scarti? (resta nello storico)"><button class="btn" type="button" data-ed-scarta-ok>Conferma</button></div>
+    </form>
+    ${el && (el.storia||[]).length?`<h6>Storia</h6><ul class="an-storia">${el.storia.slice().reverse().map(s=>`<li>${esc(String(s.data).replace('T',' ').slice(0,16))} · ${esc(s.testo)}</li>`).join('')}</ul>`:''}`;
+}
+function leggiForm(){ ed.querySelectorAll('[data-f]').forEach(i=>{ form.val[i.dataset.f] = i.type==='checkbox' ? i.checked : i.value; }); }
+async function inviaForm(forza){
+  leggiForm();
+  const v = form.val;
+  if(!String(v.titolo).trim()){ avviso('Scrivi il nome della voce', 'err'); return; }
+  const dati = {titolo:v.titolo.trim(), appunti:v.appunti.trim(), discutere:!!v.discutere, notaDiscussione:v.discutere?String(v.notaDiscussione).trim():''};
+  const op = form.id ? {azione:'modifica', tipo:'voci', id:form.id, base:forza?form.conflitto.aggiornato:form.base, dati} : {azione:'crea', tipo:'voci', dati};
+  const btn = ed.querySelector('[data-ed-salva]'); if(btn){ btn.disabled = true; btn.textContent = 'Salvataggio…'; }
+  try{
+    const r = await salva(op);
+    if(r && r.conflitto){ form.conflitto = r.conflitto; disegnaEditor(); ed.scrollTop = 0; return; }
+    chiudiEditor(true);
+    avviso((op.azione==='crea'?'Creata ':'Salvata ')+r.id);
+    if(op.azione==='crea') location.hash = '#preventivo/voci/'+r.id;
+  }catch(e){ avviso(e.message, 'err'); if(btn){ btn.disabled = false; btn.textContent = 'Salva'; } }
+}
+ed.addEventListener('input', ()=>{ if(form) form.dirty = true; });
+ed.addEventListener('change', e=>{ if(form && e.target.matches('[data-f="discutere"]')){ leggiForm(); disegnaEditor(); } });
+ed.addEventListener('submit', e=>{ e.preventDefault(); inviaForm(false); });
+ed.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t || !form) return;
+  const d = t.dataset;
+  if('edChiudi' in d) return chiudiEditor();
+  if('edForza' in d) return inviaForm(true);
+  if('edPrendi' in d){ const id = form.id; chiudiEditor(true); return apriEditor(id); }
+  if('edScarta' in d){ const s = ed.querySelector('.an-scarta'); s.hidden = false; s.querySelector('input').focus(); return; }
+  if('edScartaOk' in d){
+    const m = ed.querySelector('[data-motivo]').value.trim(); if(!m){ avviso('Scrivi il motivo', 'err'); return; }
+    const op = {azione:'scarta', tipo:'voci', id:form.id, base:form.base, motivo:m};
+    salva(op).then(r=>{ if(r && r.conflitto){ form.conflitto = r.conflitto; disegnaEditor(); return; } chiudiEditor(true); avviso('Scartata '+op.id); }).catch(er=>avviso(er.message,'err'));
+  }
+});
+overlay.addEventListener('click', ()=>{ if(form) chiudiEditor(); });
+addEventListener('keydown', e=>{ if(e.key==='Escape' && form){ e.stopImmediatePropagation(); chiudiEditor(); } }, true);
+
+/* ---------- azioni nella sezione ---------- */
+main.addEventListener('click', async e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  const d = t.dataset;
+  if('pvNuova' in d) return apriEditor(null);
+  if(d.pvModifica) return apriEditor(d.pvModifica);
+  if(d.pvFatto){ const el = P.voci.find(x=>x.id===d.pvFatto); if(!el) return;
+    try{ const r = await salva({azione:'modifica', tipo:'voci', id:el.id, base:el.aggiornato, dati:{discutere:false, notaDiscussione:''}});
+      if(r&&r.conflitto) avviso('Voce cambiata nel frattempo: riprova','err'); else avviso(el.id+' tolta da "da discutere"'); }catch(er){ avviso(er.message,'err'); } }
+});
+main.addEventListener('change', e=>{ if('pvScartate' in e.target.dataset){ mostraScartate = e.target.checked; ridisegna(); } });
+
+/* ---------- riquadro nella home ---------- */
+function riquadroHome(corrente){
+  const av = avanzamento(), v1 = totale('v1');
+  return `<div class="card an-home reveal${corrente?'':' piccolo'}">
+    <div class="an-home-ic">${icon('euro')}</div>
+    <div class="an-home-t"><b>Fase 4 · Preventivo ${(G.fasi.find(x=>x.id==='F4')||{}).stato==='completata'?'completato':'in corso'}</b><span>Prima versione circa ${euro(v1, 0)} all'anno · ${av.verificate} voci verificate su ${av.tot} · ${daDiscutere().length} da discutere</span>
+      ${corrente?`<div class="an-bar"><i style="width:${av.pct}%"></i></div>`:''}</div>
+    <button class="btn${corrente?' primary':''}" data-vai-sezione="preventivo">${icon('euro')}<span>Apri il preventivo</span></button></div>`;
+}
+
+/* ---------- registrazione e dati sempre freschi (Claude modifica preventivo.js in chat) ---------- */
+GS.registra({id:'preventivo', nome:'Preventivo', fase:'F4', main,
   prepara: async ()=>{ if(form) chiudiEditor(true); await carica(); scheletro(); },
   apri, mostrata: moveInd,
   chiudi: ()=>{ if(form) chiudiEditor(true); },
