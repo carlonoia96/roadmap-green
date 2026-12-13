@@ -950,6 +950,28 @@ span.an-cella{display:inline-block;cursor:default}
 }
 @media (max-width:640px){.pv-cfg-tot{font-size:28px}.pv-imp-f{grid-template-columns:1fr}.pv-cfg-n small{display:none}}
 
+/* ---------- sezione Mockup (Fase 5) ---------- */
+.an-badge.mk-st-da_fare,.an-badge.mk-es-da_valutare,.an-badge.mk-gi-in_preparazione{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent);border-color:transparent}
+.an-badge.mk-st-in_prova,.an-badge.mk-gi-in_prova,.an-badge.mk-es-domanda_al_committente{color:var(--info);background:color-mix(in srgb,var(--info) 13%,transparent);border-color:transparent}
+.an-badge.mk-st-da_correggere,.an-badge.mk-es-non_si_fa{color:var(--danger);background:color-mix(in srgb,var(--danger) 11%,transparent);border-color:transparent}
+.an-badge.mk-st-approvata,.an-badge.mk-es-corretta,.an-badge.mk-gi-chiuso{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.mk-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px;padding:16px 20px}
+.mk-info>div{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.mk-k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:700}
+.mk-stati{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:14px}
+.mk-stato{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:14px;text-decoration:none;color:var(--text);background:var(--surface-2)}
+.mk-stato b{font-size:26px;line-height:1.1}
+.mk-stato span{font-size:12.5px;color:var(--muted)}
+.mk-senza{padding:14px 16px}
+.mk-scheda,.mk-nota{padding:16px 18px;min-width:0}
+.mk-filtri{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.mk-filtri label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.mk-filtri select,.mk-esito select,.mk-esito input{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);max-width:100%}
+.mk-testo{margin:10px 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 12px 12px 0;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+.mk-esito{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.mk-esito label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.mk-esito input{flex:1;min-width:180px}
+
 </style>
 <style>
 .app-bar{position:relative;z-index:30;display:flex;align-items:center;gap:8px;min-width:0;
@@ -1050,6 +1072,7 @@ span.an-cella{display:inline-block;cursor:default}
   <main id="analisi" hidden></main>
   <main id="architettura" hidden></main>
   <main id="preventivo" hidden></main>
+  <main id="mockup" hidden></main>
 </div>
 <div id="phaseFx" aria-hidden="true"></div>
 
@@ -1427,6 +1450,94 @@ function totaleConfigurato(data, scelte) {
 module.exports = { preventivoVuoto, leggiPreventivo, scriviPreventivo, applica, totaleAnnuo, totaleConfigurato, ErroreAnalisi, TIPI, STATI, GRUPPI };
 
 };
+F["mockup-store"] = function(module, exports, require){
+// Dati della sezione Mockup della Roadmap (brainstorming/mockup.js), Fase 5.
+// Funzioni pure usate da server.js e da lib/motore.js, con le regole di salvataggio dell'Analisi
+// (lib/analisi-store.js → applicaTipo): ID mai riusati, conflitti 409, storia, scarto con motivo.
+// Dalla pagina si scrivono: delle schermate titolo, appunti, "da discutere" e stato (e se ne creano di nuove,
+// "da_fare"); delle note del committente solo esito e motivo. Il testo delle note è input originale e non si
+// modifica mai; le note arrivano dal mockup (script di importazione), non si creano dalla pagina.
+'use strict';
+const fs = require('fs');
+const base = require('./analisi-store');
+const { ErroreAnalisi, applicaTipo } = base;
+
+const STATI_SCHERMATA = ['da_fare', 'in_prova', 'da_correggere', 'approvata', 'scartato'];
+const STATI_GIRO = ['in_preparazione', 'in_prova', 'chiuso'];
+const ESITI = ['da_valutare', 'corretta', 'non_si_fa', 'domanda_al_committente'];
+const TIPI = {
+  schermate: {
+    lista: 'schermate', prefisso: 'S-', cifre: 3, obbligatorio: 'titolo', statoIniziale: 'da_fare',
+    campi: ['titolo', 'appunti', 'discutere', 'notaDiscussione', 'stato']
+  },
+  note: {
+    lista: 'note', prefisso: 'N-', cifre: 3,
+    campi: ['esito', 'motivo']
+  }
+};
+
+function mockupVuoto() {
+  return { meta: { aggiornato: null, link: null, versione: null }, giri: [], schermate: [], note: [] };
+}
+
+function leggiMockup(file) {
+  let s;
+  try { s = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return mockupVuoto(); throw e; }
+  const data = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
+  const vuoto = mockupVuoto();
+  for (const k of Object.keys(vuoto)) if (data[k] == null) data[k] = vuoto[k];
+  return data;
+}
+
+function scriviMockup(file, data) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, 'window.MOCKUP = ' + JSON.stringify(data, null, 2) + ';\n', 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+// op = {azione: 'crea'|'modifica'|'scarta', tipo: 'schermate' (predefinito)|'note', id, base, dati, motivo}
+function applica(data, op, now) {
+  op = Object.assign({}, op, { tipo: (op && op.tipo) || 'schermate' });
+  const dati = op.dati && typeof op.dati === 'object' ? op.dati : {};
+  if (op.tipo === 'note' && op.azione !== 'modifica') throw new ErroreAnalisi(400, 'Le note non si creano né si scartano dalla pagina');
+  if (op.tipo === 'schermate' && 'stato' in dati) {
+    if (op.azione === 'crea') throw new ErroreAnalisi(400, 'Una schermata nuova parte sempre da_fare');
+    if (!STATI_SCHERMATA.includes(dati.stato) || dati.stato === 'scartato') throw new ErroreAnalisi(400, 'Stato non valido: ' + dati.stato);
+  }
+  if (op.tipo === 'note' && op.azione === 'modifica') {
+    const nota = (data.note || []).find(x => x.id === op.id);
+    if (nota) {
+      const esito = 'esito' in dati ? dati.esito : nota.esito;
+      const motivo = String('motivo' in dati ? dati.motivo : (nota.motivo || '')).trim();
+      if (!ESITI.includes(esito)) throw new ErroreAnalisi(400, 'Esito non valido: ' + esito);
+      if (esito === 'non_si_fa' && !motivo) throw new ErroreAnalisi(400, 'Per "non si fa" serve il motivo');
+      op = Object.assign({}, op, { dati: Object.assign({}, dati, 'motivo' in dati ? { motivo } : {}) });
+    }
+  }
+  const r = applicaTipo(TIPI, data, op, now);
+  if (op.azione === 'crea') {
+    const el = r.elemento;
+    Object.assign(el, { dispositivi: [], giro: null, requisiti: [] },
+      { creato: el.creato, aggiornato: el.aggiornato, storia: el.storia });
+  }
+  return r;
+}
+
+// Requisiti della v1 (non scartati) che nessuna schermata non scartata collega.
+function requisitiSenzaSchermata(mockup, analisi) {
+  const coperti = new Set();
+  for (const s of (mockup && mockup.schermate) || []) {
+    if (s.stato === 'scartato') continue;
+    for (const r of s.requisiti || []) coperti.add(r);
+  }
+  return ((analisi && analisi.requisiti) || [])
+    .filter(r => r.perimetro === 'v1' && r.stato !== 'scartato' && !coperti.has(r.id))
+    .map(r => r.id);
+}
+
+module.exports = { mockupVuoto, leggiMockup, scriviMockup, applica, requisitiSenzaSchermata, ErroreAnalisi, TIPI, STATI_SCHERMATA, STATI_GIRO, ESITI };
+
+};
 F["caselle"] = function(module, exports, require){
 // Caselle della Roadmap: risposte alle domande aperte del brainstorming (risposte.json)
 // e bozze di idee nuove (bozze.json). Funzioni pure: le usano server.js (Roadmap locale)
@@ -1505,11 +1616,12 @@ const store = require('./analisi-store');
 const caselle = require('./caselle');
 const arch = require('./architettura-store');
 const prev = require('./preventivo-store');
+const mock = require('./mockup-store');
 
-const ENDPOINT = ['/api/risposte', '/api/bozze', '/api/analisi', '/api/risposte-questionario', '/api/architettura', '/api/preventivo'];
+const ENDPOINT = ['/api/risposte', '/api/bozze', '/api/analisi', '/api/risposte-questionario', '/api/architettura', '/api/preventivo', '/api/mockup'];
 
 // stato = { data: <data.js>, analisi: <analisi.js>, risposte: {risposte}, bozze: {bozze}, rq: {risposte},
-//          architettura: <architettura.js>, preventivo: <preventivo.js> }
+//          architettura: <architettura.js>, preventivo: <preventivo.js>, mockup: <mockup.js> }
 // Modifica `stato` e restituisce il corpo della risposta che darebbe il server.
 // Lancia ErroreAnalisi / ErroreCasella (con .codice ed eventuale .attuale) come il server.
 function applica(stato, op, now) {
@@ -1535,6 +1647,11 @@ function applica(stato, op, now) {
       const r = prev.applica(stato.preventivo || prev.preventivoVuoto(), body, now);
       stato.preventivo = r.data;
       return { preventivo: r.data, elemento: r.elemento };
+    }
+    case '/api/mockup': {
+      const r = mock.applica(stato.mockup || mock.mockupVuoto(), body, now);
+      stato.mockup = r.data;
+      return { mockup: r.data, elemento: r.elemento };
     }
     case '/api/risposte-questionario': {
       stato.rq = store.salvaRispostaQuestionario(stato.rq || { risposte: [] }, stato.analisi, body, now);
@@ -1572,9 +1689,9 @@ const CFG = window.__GREEN_PWA || {};
 const K_TOKEN = 'green-pwa-token';
 const motore = window.__greenRequire('./motore');
 const FILES = {data:'brainstorming/data.js', analisi:'brainstorming/analisi.js', risposte:'brainstorming/risposte.json',
-  bozze:'brainstorming/bozze.json', rq:'brainstorming/risposte-questionario.json', architettura:'brainstorming/architettura.js', preventivo:'brainstorming/preventivo.js'};
-const VUOTI = {risposte:{risposte:[]}, bozze:{bozze:[]}, rq:{risposte:[]}, architettura:{meta:{aggiornato:null}, vincoli:[], scelte:[]}, preventivo:{meta:{aggiornato:null}, vincoli:[], voci:[]}};
-const TOCCA = {'/api/risposte':['risposte'], '/api/bozze':['bozze'], '/api/analisi':['analisi'], '/api/risposte-questionario':['rq','analisi'], '/api/architettura':['architettura'], '/api/preventivo':['preventivo']};
+  bozze:'brainstorming/bozze.json', rq:'brainstorming/risposte-questionario.json', architettura:'brainstorming/architettura.js', preventivo:'brainstorming/preventivo.js', mockup:'brainstorming/mockup.js'};
+const VUOTI = {risposte:{risposte:[]}, bozze:{bozze:[]}, rq:{risposte:[]}, architettura:{meta:{aggiornato:null}, vincoli:[], scelte:[]}, preventivo:{meta:{aggiornato:null}, vincoli:[], voci:[]}, mockup:{meta:{aggiornato:null, link:null, versione:null}, giri:[], schermate:[], note:[]}};
+const TOCCA = {'/api/risposte':['risposte'], '/api/bozze':['bozze'], '/api/analisi':['analisi'], '/api/risposte-questionario':['rq','analisi'], '/api/architettura':['architettura'], '/api/preventivo':['preventivo'], '/api/mockup':['mockup']};
 const clona = o => JSON.parse(JSON.stringify(o));
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} };
@@ -1600,6 +1717,7 @@ const serializza = {
   analisi: a => 'window.ANALISI = ' + JSON.stringify(a, null, 2) + ';\n',
   architettura: a => 'window.ARCHITETTURA = ' + JSON.stringify(a, null, 2) + ';\n',
   preventivo: a => 'window.PREVENTIVO = ' + JSON.stringify(a, null, 2) + ';\n',
+  mockup: a => 'window.MOCKUP = ' + JSON.stringify(a, null, 2) + ';\n',
   risposte: o => JSON.stringify(o, null, 2) + '\n', bozze: o => JSON.stringify(o, null, 2) + '\n', rq: o => JSON.stringify(o, null, 2) + '\n'
 };
 
@@ -1609,7 +1727,7 @@ async function leggiTutto(){
   await Promise.all(Object.entries(FILES).map(async ([k, p]) => {
     try{
       const t = await gh(`${repo}/contents/${p}?ref=${sha}`, {raw:true, headers:{'Accept':'application/vnd.github.raw+json'}});
-      nuovo[k] = (k === 'data' || k === 'analisi' || k === 'architettura' || k === 'preventivo') ? parseJs(t) : JSON.parse(t);
+      nuovo[k] = (k === 'data' || k === 'analisi' || k === 'architettura' || k === 'preventivo' || k === 'mockup') ? parseJs(t) : JSON.parse(t);
     }catch(e){
       if(e.status === 404 && VUOTI[k]) nuovo[k] = clona(VUOTI[k]); else throw e;
     }
@@ -1643,6 +1761,7 @@ function messaggio(ep, b){
     : ep === '/api/bozze' ? 'bozza ' + (b.azione === 'crea' ? 'nuova' : (b.azione || '') + ' ' + (b.id || ''))
     : ep === '/api/architettura' ? 'architettura: ' + [b.azione, b.id].filter(Boolean).join(' ')
     : ep === '/api/preventivo' ? 'preventivo: ' + [b.azione, b.id].filter(Boolean).join(' ')
+    : ep === '/api/mockup' ? 'mockup: ' + [b.azione, b.id].filter(Boolean).join(' ')
     : 'analisi: ' + [b.azione, b.tipo, b.id].filter(Boolean).join(' ');
   return 'Roadmap app: ' + cosa.trim();
 }
@@ -1662,7 +1781,7 @@ window.fetch = async function(url, opts){
     return risposta(400, {errore:'Le risposte sono già nel repository: per integrarle scrivi a Claude /integra'});
   }
   if(!TOCCA[ep]) return risposta(404, {errore:'Non trovato'});
-  if(metodo === 'GET') return risposta(200, clona(ep === '/api/risposte' ? stato.risposte : ep === '/api/bozze' ? stato.bozze : ep === '/api/analisi' ? stato.analisi : ep === '/api/architettura' ? stato.architettura : ep === '/api/preventivo' ? stato.preventivo : stato.rq));
+  if(metodo === 'GET') return risposta(200, clona(ep === '/api/risposte' ? stato.risposte : ep === '/api/bozze' ? stato.bozze : ep === '/api/analisi' ? stato.analisi : ep === '/api/architettura' ? stato.architettura : ep === '/api/preventivo' ? stato.preventivo : ep === '/api/mockup' ? stato.mockup : stato.rq));
   let body;
   try{ body = JSON.parse(opts.body || '{}'); }catch(e){ return risposta(400, {errore:'Richiesta non valida'}); }
   return inCoda(async () => {
@@ -1722,7 +1841,7 @@ async function avvia(){
     document.getElementById('pwaBootTxt').textContent = 'GitHub non risponde (' + e.message + '). Controlla la connessione e riapri l\'app.';
     return;
   }
-  window.BRAINSTORM = stato.data; window.ANALISI = clona(stato.analisi); window.ARCHITETTURA = clona(stato.architettura); window.PREVENTIVO = clona(stato.preventivo);
+  window.BRAINSTORM = stato.data; window.ANALISI = clona(stato.analisi); window.ARCHITETTURA = clona(stato.architettura); window.PREVENTIVO = clona(stato.preventivo); window.MOCKUP = clona(stato.mockup);
   document.getElementById('pwaBoot').remove(); document.getElementById('pwaLogin').remove();
   barra(); eseguiPagina();
 }
@@ -1731,6 +1850,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch
 })();
 
 </script>
+
 
 
 <script type="text/plain" data-pagina>
@@ -1855,7 +1975,7 @@ function countUp(el,to,suf){
 }
 
 /* barra delle fasi: una fase si apre se ha una sezione nella Roadmap ed è iniziata; le altre hanno il lucchetto */
-const SEZIONI_FASE = {F1:'home', F2:'analisi', F3:'architettura', F4:'preventivo'};
+const SEZIONI_FASE = {F1:'home', F2:'analisi', F3:'architettura', F4:'preventivo', F5:'mockup'};
 const stLab = {completata:'Completata', in_corso:'In corso', da_fare:'Da fare'};
 function stepperHTML(qui){
   return fasi.map((f,k)=>{
@@ -2267,7 +2387,7 @@ function openIdea(id){
 }
 
 // indirizzi delle sezioni di fase (#analisi/..., #architettura/...): li gestisce roadmap-sezioni.js
-function isSezioneHash(){ return /^#(analisi|architettura|preventivo)(\/|$)/.test(location.hash); }
+function isSezioneHash(){ return /^#(analisi|architettura|preventivo|mockup)(\/|$)/.test(location.hash); }
 addEventListener('hashchange',()=>{ if(isSezioneHash()) return; closeDrawer(); go((location.hash||'').slice(1)||'panoramica', true); });
 go(isSezioneHash() ? 'panoramica' : ((location.hash||'').slice(1)||'panoramica'), true);
 
@@ -4988,6 +5108,404 @@ function riquadroHome(corrente){
 
 /* ---------- registrazione e dati sempre freschi (Claude modifica preventivo.js in chat) ---------- */
 GS.registra({id:'preventivo', nome:'Preventivo', fase:'F4', main,
+  prepara: async ()=>{ if(form) chiudiEditor(true); await carica(); scheletro(); },
+  apri, mostrata: moveInd,
+  chiudi: ()=>{ if(form) chiudiEditor(true); },
+  nonSalvato: ()=>!!(form && form.dirty),
+  formAperto: ()=>!!form,
+  riquadroHome
+});
+document.addEventListener('visibilitychange', async ()=>{ if(document.visibilityState==='visible' && !form && online){ await carica(); ridisegna(); } });
+carica().then(()=>GS.aggiornaHome());
+})();
+
+</script>
+<script type="text/plain" data-pagina>
+/* Roadmap Green — sezione Mockup (Fase 5).
+   Disegna la sezione dentro brainstorming.html (contenitore #mockup) e si registra in roadmap-sezioni.js.
+   Dati: brainstorming/mockup.js (window.MOCKUP): i giri di prova del mockup, le sue schermate (collegate ai requisiti
+   dell'analisi) e le note lasciate dal committente. Dalla pagina si scrivono titolo, appunti, stato e "da discutere"
+   delle schermate, nuove schermate e l'esito delle note (server.js → /api/mockup); il testo delle note non si tocca.
+   Senza server: sola lettura. */
+(function(){
+"use strict";
+const G = window.Green, GS = window.GreenSezioni;
+if(!G || !GS) return;
+const {icon, esc} = G;
+const $ = s => document.querySelector(s);
+const main = $('#mockup'), overlay = $('#overlay');
+if(!main) return;
+
+/* ---------- dati ---------- */
+const STATI = {da_fare:'Da fare', in_prova:'In prova', da_correggere:'Da correggere', approvata:'Approvata', scartato:'Scartata'};
+const STATI_GIRO = {in_preparazione:'In preparazione', in_prova:'In prova', chiuso:'Chiuso'};
+const ESITI = {da_valutare:'Da valutare', corretta:'Corretta', non_si_fa:'Non si fa', domanda_al_committente:'Domanda al committente'};
+const TIPI_NOTA = {errore:'Errore', idea:'Idea', domanda:'Domanda'};
+const DISP = {telefono:'Telefono', tablet:'Tablet', computer:'Computer'};
+const TABS = [
+  {id:'panoramica', l:'Panoramica', ic:'grid'},
+  {id:'schermate', l:'Schermate', ic:'devices'},
+  {id:'note', l:'Note', ic:'bell'},
+  {id:'discutere', l:'Da discutere', ic:'sparkles'}
+];
+const vuoto = () => ({meta:{aggiornato:null, link:null, versione:null}, giri:[], schermate:[], note:[]});
+function normalizza(a){ const v = vuoto(); a = a && typeof a==='object' ? a : {}; for(const k of Object.keys(v)) if(a[k]==null) a[k] = v[k]; return a; }
+let X = normalizza(window.MOCKUP), online = false, serverVecchio = false;
+window.GreenMockupDati = () => X;
+const ordinaId = (a,b) => String(a.id).localeCompare(String(b.id), 'it', {numeric:true});
+const attive = () => (X.schermate||[]).filter(s=>s.stato!=='scartato').sort(ordinaId);
+const daDiscutere = () => attive().filter(s=>s.discutere);
+const noteOrdinate = () => (X.note||[]).slice().sort((a,b)=>((a.esito==='da_valutare'?0:1)-(b.esito==='da_valutare'?0:1)) || String(b.quando||'').localeCompare(String(a.quando||'')) || ordinaId(a,b));
+const noteDaValutare = () => (X.note||[]).filter(n=>n.esito==='da_valutare');
+const datiAnalisi = () => { const a = window.GreenAnalisiDati ? window.GreenAnalisiDati() : window.ANALISI; return a && typeof a==='object' ? a : {requisiti:[]}; };
+// stessa regola di requisitiSenzaSchermata in lib/mockup-store.js
+function requisitiSenzaSchermata(){
+  const coperti = new Set(); attive().forEach(s=>(s.requisiti||[]).forEach(r=>coperti.add(r)));
+  return (datiAnalisi().requisiti||[]).filter(r=>r.perimetro==='v1' && r.stato!=='scartato' && !coperti.has(r.id));
+}
+function giroInCorso(){
+  const l = (X.giri||[]).filter(g=>g.stato!=='chiuso').sort(ordinaId);
+  return l.find(g=>g.stato==='in_prova') || l[0] || null;
+}
+
+async function carica(){
+  try{
+    const r = await fetch('api/mockup', {cache:'no-store'});
+    if(!r.ok){ serverVecchio = r.status===404 && !window.GREEN_APP; throw 0; }
+    X = normalizza(await r.json()); online = true; serverVecchio = false;
+  }catch(e){ online = false; }
+}
+async function salva(op){
+  const r = await fetch('api/mockup', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(op)});
+  const j = await r.json().catch(()=>({}));
+  if(r.status===409 && j.attuale){
+    const lista = X[op.tipo==='note'?'note':'schermate'], k = lista.findIndex(x=>x.id===j.attuale.id); if(k>=0) lista[k] = j.attuale;
+    return {conflitto:j.attuale};
+  }
+  if(!r.ok) throw new Error(j.errore || ('Errore '+r.status));
+  X = normalizza(j.mockup);
+  ridisegna();
+  return j.elemento;
+}
+function avviso(msg, tipo){
+  const t = document.createElement('div');
+  t.className = 'an-toast '+(tipo||''); t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('in'));
+  setTimeout(()=>{ t.classList.remove('in'); setTimeout(()=>t.remove(), 400); }, tipo==='err'?5200:2600);
+}
+function avanzamento(){
+  const l = attive(), n = s => l.filter(x=>x.stato===s).length;
+  return {tot:l.length, fare:n('da_fare'), prova:n('in_prova'), correggere:n('da_correggere'), approvate:n('approvata'), pct:l.length?Math.round(n('approvata')/l.length*100):0};
+}
+
+/* ---------- riferimenti cliccabili ---------- */
+function chip(id){
+  id = String(id);
+  if(id.startsWith('R-')){
+    const r = (datiAnalisi().requisiti||[]).find(x=>x.id===id);
+    if(!r) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<a class="an-chip ref" href="#analisi/requisiti/${esc(id)}" title="${esc(r.titolo)}"><b>${esc(id)}</b>${esc(r.titolo)}</a>`;
+  }
+  if(id.startsWith('S-')){
+    const s = (X.schermate||[]).find(x=>x.id===id);
+    if(!s) return `<span class="an-chip off">${esc(id)}</span>`;
+    return `<a class="an-chip ref" href="#mockup/schermate/${esc(id)}" title="${esc(s.titolo)}"><b>${esc(id)}</b>${esc(s.titolo)}</a>`;
+  }
+  return `<span class="an-chip off">${esc(id)}</span>`;
+}
+const chips = l => (l||[]).length ? `<div class="an-chips">${l.map(chip).join('')}</div>` : '';
+const badgeStato = s => `<span class="an-badge mk-st-${esc(s.stato)}">${STATI[s.stato]||esc(s.stato)}</span>`;
+const badgeEsito = n => `<span class="an-badge mk-es-${esc(n.esito)}">${ESITI[n.esito]||esc(n.esito)}</span>`;
+const badgeDisc = x => x.discutere ? `<span class="an-badge disc" title="${esc(x.notaDiscussione||'Da discutere con Claude')}">${icon('sparkles')}Da discutere</span>` : '';
+const testo = t => esc(t).replace(/\n/g,'<br>');
+const vuotoBox = msg => `<div class="card empty">${msg}</div>`;
+const dispositivi = s => (s.dispositivi||[]).map(d=>`<span class="an-badge">${esc(DISP[d]||d)}</span>`).join('');
+const quando = q => q ? esc(String(q).replace('T',' ').slice(0,16)) : '';
+
+/* ---------- struttura della sezione ---------- */
+let cur = {parte:'panoramica', id:null};
+let filtro = {giro:'', stato:'', nota:''};
+function scheletro(){
+  const f = G.fasi.find(x=>x.id==='F5') || {nome:'Mockup', descrizione:''};
+  const k = G.fasi.indexOf(f);
+  main.innerHTML = `
+    <section class="hero an-hero">
+      <div class="card phase-card reveal">
+        <div class="ring" title="Schermate approvate sul totale delle schermate non scartate">
+          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="50"/><circle class="val" id="mkRing" cx="60" cy="60" r="50"/></svg>
+          <div class="lbl"><div><b id="mkPct">0%</b><span>approvate</span></div></div>
+        </div>
+        <div>
+          <h2>Fase ${k+1} di ${G.fasi.length||6}: ${esc(f.nome)}</h2>
+          <p>${esc(f.descrizione||'')} L'approvazione delle schermate la registri tu, dopo averne parlato con il committente.</p>
+          <div class="an-back"><button class="btn" id="mkHome">${icon('bulb')}<span>Brainstorming</span></button><button class="btn" data-vai-sezione="preventivo">${icon('euro')}<span>Preventivo</span></button></div>
+        </div>
+      </div>
+      <div class="stats an-stats" id="mkStats"></div>
+    </section>
+    <section class="card stepper reveal" id="mkStepper" style="--i:2">${G.stepperHTML('F5')}</section>
+    ${online?'':`<div class="card an-ro reveal" style="--i:3">${icon('help')}<div>${serverVecchio
+      ? `<b>Il server della Roadmap è una versione vecchia</b> e non conosce ancora il Mockup. Chiudi la finestra nera della Roadmap già aperta e riapri <code>avvia-brainstorming.cmd</code>.`
+      : `<b>Sola lettura.</b> Per scrivere appunti, esiti o aggiungere schermate avvia la Roadmap con <code>avvia-brainstorming.cmd</code> o usa la web app.`}</div></div>`}
+    <nav class="tabs card" id="mkTabs"><span class="tab-ind" id="mkTabInd"></span>${TABS.map(t=>`<button class="tab" data-mktab="${t.id}">${icon(t.ic)}<span>${t.l}</span><span class="badge" data-mkb="${t.id}"></span></button>`).join('')}</nav>
+    <section class="view active" id="mkView"></section>
+    <footer>Mockup · i dati vivono in <code>brainstorming/mockup.js</code>${online?': da qui appunti, stato delle schermate ed esiti delle note, il resto si registra parlando con Claude':' (sola lettura)'}</footer>`;
+  $('#mkHome').onclick = () => GS.vaiHome();
+  $('#mkTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-mktab]'); if(b) location.hash = '#mockup/'+b.dataset.mktab; });
+}
+function testata(){
+  const av = avanzamento();
+  const ring = $('#mkRing'); if(ring){
+    const C = 2*Math.PI*50; ring.style.strokeDasharray = C;
+    if(!ring.style.strokeDashoffset) ring.style.strokeDashoffset = C;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ ring.style.strokeDashoffset = C*(1-av.pct/100); }));
+  }
+  const p = $('#mkPct'); if(p) p.textContent = av.pct+'%';
+  const st = [
+    {l:'Schermate approvate', v:av.approvate, ic:'check', c:'#16a34a', to:'schermate'},
+    {l:'In prova', v:av.prova, ic:'gauge', c:'#0ea5e9', to:'schermate'},
+    {l:'Note da valutare', v:noteDaValutare().length, ic:'bell', c:'#f59e0b', to:'note'},
+    {l:'Da discutere', v:daDiscutere().length, ic:'sparkles', c:'#ec4899', to:'discutere'}
+  ];
+  const box = $('#mkStats');
+  if(box) box.innerHTML = st.map((s,k)=>`<a class="card stat reveal" href="#mockup/${s.to}" style="--i:${k+1};--c:${s.c}"><div class="ic">${icon(s.ic)}</div><div class="k">${s.v}</div><div class="l">${s.l}</div></a>`).join('');
+  const badge = {schermate:av.tot, note:noteDaValutare().length, discutere:daDiscutere().length};
+  main.querySelectorAll('[data-mkb]').forEach(b=>{ const n = badge[b.dataset.mkb]; b.textContent = n||''; b.hidden = !n; });
+}
+function moveInd(){
+  const tabs = $('#mkTabs'); if(!tabs || main.hidden) return;
+  const a = tabs.querySelector('.tab.active'), ind = $('#mkTabInd'); if(!a||!ind) return;
+  ind.style.left = a.offsetLeft+'px'; ind.style.width = a.offsetWidth+'px';
+}
+addEventListener('resize', moveInd);
+
+const VISTE = {panoramica:vPanoramica, schermate:vSchermate, note:vNote, discutere:vDiscutere};
+function ridisegna(){
+  if(main.hidden){ GS.aggiornaHome(); return; }
+  testata();
+  const v = $('#mkView'); if(!v) return;
+  const st = scrollY;
+  main.querySelectorAll('#mkTabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.mktab===cur.parte));
+  v.innerHTML = VISTE[cur.parte]();
+  moveInd(); scrollTo(0, st);
+}
+function apri(parte, id){
+  if(!VISTE[parte]) parte = 'panoramica';
+  const cambio = parte!==cur.parte;
+  cur = {parte, id:id||null};
+  testata();
+  main.querySelectorAll('#mkTabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.mktab===parte));
+  const v = $('#mkView');
+  v.innerHTML = VISTE[parte]();
+  moveInd();
+  const a = $('#mkTabs .tab.active'); if(a && a.scrollIntoView) a.scrollIntoView({block:'nearest', inline:'center'});
+  if(id){
+    const el = v.querySelector(`[data-el="${CSS.escape(id)}"]`);
+    if(el){ el.classList.add('flash'); setTimeout(()=>el.scrollIntoView({block:'center', behavior:'smooth'}), 60); setTimeout(()=>el.classList.remove('flash'), 2600); }
+  } else if(cambio){
+    const tabs = $('#mkTabs'); const top = tabs.getBoundingClientRect().top + scrollY - 20; if(scrollY > top) scrollTo({top, behavior:'smooth'});
+  }
+}
+
+/* ---------- viste ---------- */
+function vPanoramica(){
+  const av = avanzamento(), g = giroInCorso(), senza = requisitiSenzaSchermata(), link = X.meta.link, nd = noteDaValutare().length;
+  const conLink = link && /^https?:\/\//i.test(link);
+  return `
+    <div class="section-head"><div><h3>Il mockup</h3><p>L'app di prova che il committente apre dal suo dispositivo. Le sue note arrivano qui.</p></div></div>
+    <div class="card mk-info reveal">
+      <div><span class="mk-k">Indirizzo</span>${conLink?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>`:'<span class="an-muted">Non ancora pubblicato</span>'}</div>
+      <div><span class="mk-k">Versione</span><b>${esc(X.meta.versione||'—')}</b></div>
+      <div><span class="mk-k">Giro in corso</span>${g?`<b>${esc(g.id)} · ${esc(g.titolo)}</b> <span class="an-badge mk-gi-${esc(g.stato)}">${STATI_GIRO[g.stato]||esc(g.stato)}</span>`:'<span class="an-muted">Nessuno</span>'}</div>
+    </div>
+    <div class="section-head" style="margin-top:28px"><div><h3>Giri di prova</h3><p>Consegna, qualche giorno di prova, note valutate, correzioni, giro chiuso.</p></div></div>
+    ${(X.giri||[]).length ? `<div class="an-parti">${(X.giri||[]).slice().sort(ordinaId).map((g,k)=>{ const sc = attive().filter(s=>s.giro===g.id);
+      return `<div class="card an-parte reveal" style="--i:${Math.min(k,12)}">
+        <a class="an-parte-hd" href="#mockup/schermate" data-mk-giro="${esc(g.id)}"><span class="ic">${icon('flag')}</span><span><b>${esc(g.id)} · ${esc(g.titolo)}</b><small>${esc(g.contenuto||'')}</small></span></a>
+        <div class="an-parte-ft"><span class="an-badge mk-gi-${esc(g.stato)}">${STATI_GIRO[g.stato]||esc(g.stato)}</span><span class="an-badge">${sc.length} schermate</span>${g.versione?`<span class="an-badge">${esc(g.versione)}</span>`:''}${g.consegnato?`<span class="an-badge">consegnato ${G.fmtDate(g.consegnato)}</span>`:''}</div>
+        ${chips(g.requisiti)}</div>`; }).join('')}</div>` : vuotoBox('Nessun giro registrato.')}
+    <div class="section-head" style="margin-top:28px"><div><h3>Schermate per stato</h3><p>${av.tot} schermate non scartate.</p></div></div>
+    <div class="card mk-stati reveal">${['da_fare','in_prova','da_correggere','approvata'].map(s=>`<a href="#mockup/schermate" data-mk-stato="${s}" class="mk-stato mk-st-${s}"><b>${attive().filter(x=>x.stato===s).length}</b><span>${STATI[s]}</span></a>`).join('')}</div>
+    <div class="section-head" style="margin-top:28px"><div><h3>Note del committente</h3><p>${nd ? nd+' da valutare.' : 'Nessuna nota da valutare.'}</p></div>
+      <div class="btns"><a class="btn" href="#mockup/note">${icon('bell')}<span>Apri le note</span></a></div></div>
+    <div class="section-head" style="margin-top:28px"><div><h3>Requisiti della v1 senza schermata</h3><p>Requisiti che nessuna schermata del mockup ancora mostra: servono ai giri successivi.</p></div></div>
+    <div class="card reveal mk-senza">${senza.length ? `<div class="an-chips">${senza.map(r=>chip(r.id)).join('')}</div>` : '<span class="an-muted">Tutti i requisiti della v1 hanno almeno una schermata.</span>'}</div>`;
+}
+function schedaSchermata(s, k){
+  const note = (X.note||[]).filter(n=>(n.schermate||[]).includes(s.id));
+  return `<div class="card an-el mk-scheda reveal${s.stato==='scartato'?' scartato':''}" style="--i:${Math.min(k,10)}" data-el="${esc(s.id)}">
+    <div class="an-ch"><span class="an-id">${esc(s.id)}</span><h4>${esc(s.titolo)}</h4>${badgeStato(s)}${badgeDisc(s)}</div>
+    <div class="an-chips">${s.giro?`<span class="an-badge">${esc(s.giro)}</span>`:''}${dispositivi(s)}</div>
+    ${chips(s.requisiti)}
+    ${note.length?`<div class="an-muted">${note.length} ${note.length===1?'nota collegata':'note collegate'}: ${note.map(n=>esc(n.id)).join(', ')}</div>`:''}
+    ${s.appunti?`<div class="an-note"><b>I tuoi appunti:</b> ${testo(s.appunti)}</div>`:''}
+    ${s.discutere&&s.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span><b>Da discutere:</b> ${esc(s.notaDiscussione)}</span></div>`:''}
+    ${s.stato==='scartato'?(s.motivo?`<div class="an-muted">Scartata: ${esc(s.motivo)}</div>`:'')
+      : online?`<div class="an-az"><button class="btn ghost" data-mk-modifica="${esc(s.id)}">${icon('pen')}<span>Stato, appunti e da discutere</span></button></div>`:''}
+  </div>`;
+}
+const opz = (obj, sel) => Object.entries(obj).map(([k,v])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(v)}</option>`).join('');
+function vSchermate(){
+  const tutte = (X.schermate||[]).slice().sort(ordinaId);
+  const l = tutte.filter(s=>(filtro.stato ? s.stato===filtro.stato : s.stato!=='scartato') && (!filtro.giro || s.giro===filtro.giro));
+  return `
+    <div class="section-head"><div><h3>Schermate</h3><p>Una scheda per schermata, collegata ai requisiti dell'analisi che mostra. Lo stato lo scegli tu, dopo le prove del committente.</p></div>
+      <div class="btns">${online?`<button class="btn primary" data-mk-nuova>${icon('plus')}<span>Schermata</span></button>`:''}</div></div>
+    <div class="an-toolbar mk-filtri">
+      <label>Giro <select data-mk-f="giro"><option value="">Tutti</option>${(X.giri||[]).map(g=>`<option value="${esc(g.id)}"${filtro.giro===g.id?' selected':''}>${esc(g.id)} · ${esc(g.titolo)}</option>`).join('')}</select></label>
+      <label>Stato <select data-mk-f="stato"><option value="">Non scartate</option>${opz(STATI, filtro.stato)}</select></label>
+    </div>
+    ${l.length ? `<div class="ar-schede">${l.map(schedaSchermata).join('')}</div>` : vuotoBox('Nessuna schermata con questi filtri.')}`;
+}
+function schedaNota(n, k){
+  const sch = (n.schermate||[]).length ? chips(n.schermate) : '';
+  const meta = [n.tipo?TIPI_NOTA[n.tipo]||n.tipo:'', n.schermata, n.percorso, n.dispositivo, n.autore, quando(n.quando)].filter(Boolean);
+  return `<div class="card an-el mk-nota reveal" style="--i:${Math.min(k,10)}" data-el="${esc(n.id)}" data-nota="${esc(n.id)}">
+    <div class="an-ch"><span class="an-id">${esc(n.id)}</span><h4>${meta.length?meta.map(m=>esc(m)).join(' · '):'Nota'}</h4>${badgeEsito(n)}</div>
+    <blockquote class="mk-testo">${testo(n.testo||'')}</blockquote>
+    ${sch}
+    ${n.motivo?`<div class="an-muted"><b>Motivo:</b> ${esc(n.motivo)}</div>`:''}
+    ${online?`<div class="mk-esito"><label>Esito <select data-mk-esito>${opz(ESITI, n.esito)}</select></label>
+      <input data-mk-motivo value="${esc(n.motivo||'')}" placeholder="Motivo (obbligatorio per &quot;Non si fa&quot;)">
+      <button class="btn" data-mk-salva-nota="${esc(n.id)}">${icon('check')}<span>Salva esito</span></button></div>`:''}
+  </div>`;
+}
+function vNote(){
+  const tutte = noteOrdinate();
+  const l = filtro.nota ? tutte.filter(n=>n.esito===filtro.nota) : tutte;
+  return `
+    <div class="section-head"><div><h3>Note del committente</h3><p>Il testo è quello scritto dal committente, parola per parola. Quelle da valutare stanno in cima. Per ogni nota scegli l'esito.</p></div></div>
+    <div class="an-toolbar mk-filtri"><label>Esito <select data-mk-f="nota"><option value="">Tutti</option>${opz(ESITI, filtro.nota)}</select></label></div>
+    ${l.length ? `<div class="ar-schede">${l.map(schedaNota).join('')}</div>` : vuotoBox((X.note||[]).length ? 'Nessuna nota con questo esito.' : 'Nessuna nota ancora. Arrivano dal mockup con lo script a inizio sessione.')}`;
+}
+function vDiscutere(){
+  const l = daDiscutere();
+  return `
+    <div class="section-head"><div><h3>Da discutere con Claude</h3><p>Le schermate che hai segnato per ragionarci insieme. In chat basta dire <i>"vediamo i punti da discutere"</i>.</p></div></div>
+    ${l.length ? `<div class="an-reqs">${l.map((s,k)=>`<div class="card an-el reveal" style="--i:${Math.min(k,14)}" data-el="${esc(s.id)}">
+      <div class="an-ch"><span class="an-id">${esc(s.id)}</span><h4>${esc(s.titolo)}</h4>${badgeStato(s)}</div>
+      ${s.notaDiscussione?`<div class="an-claude">${icon('sparkles')}<span>${esc(s.notaDiscussione)}</span></div>`:''}
+      <div class="btns"><a class="btn" href="#mockup/schermate/${esc(s.id)}">Apri</a>${online?`<button class="btn ghost" data-mk-fatto="${esc(s.id)}">${icon('check')}<span>Discusso</span></button>`:''}</div></div>`).join('')}</div>`
+      : vuotoBox('Niente da discutere. Su una schermata premi "Stato, appunti e da discutere" per ritrovarla qui.')}`;
+}
+
+/* ---------- pannello laterale: nuova schermata, stato, appunti, da discutere, scarto ---------- */
+const ed = document.createElement('aside');
+ed.className = 'drawer an-ed'; ed.id = 'mkEd'; ed.setAttribute('aria-hidden','true'); ed.setAttribute('role','dialog');
+document.body.appendChild(ed);
+let form = null;
+function apriEditor(id){
+  const el = id ? X.schermate.find(x=>x.id===id) : null;
+  form = {id:el?el.id:null, base:el?el.aggiornato:null, dirty:false, conflitto:null,
+    val:{titolo:el?el.titolo:'', stato:el?el.stato:'da_fare', appunti:el?el.appunti||'':'', discutere:!!(el&&el.discutere), notaDiscussione:el?el.notaDiscussione||'':''}};
+  disegnaEditor();
+  ed.classList.add('open'); overlay.classList.add('open'); ed.setAttribute('aria-hidden','false');
+  setTimeout(()=>{ const f = ed.querySelector(id?'[data-f="appunti"]':'[data-f="titolo"]'); if(f) f.focus(); }, 280);
+}
+function chiudiEditor(forza){
+  if(!form) return;
+  if(!forza && form.dirty && !confirm('Chiudere senza salvare le modifiche?')) return;
+  form = null;
+  ed.classList.remove('open'); ed.setAttribute('aria-hidden','true');
+  if(!$('#drawer').classList.contains('open')) overlay.classList.remove('open');
+}
+function disegnaEditor(){
+  const el = form.id ? X.schermate.find(x=>x.id===form.id) : null, v = form.val;
+  const stati = Object.fromEntries(Object.entries(STATI).filter(([k])=>k!=='scartato'));
+  ed.innerHTML = `
+    <button class="icon-btn close" data-ed-chiudi aria-label="Chiudi">${icon('x')}</button>
+    <div class="hd"><div class="ic">${icon('devices')}</div><div><div class="an-ed-k">${el?esc(el.id)+' · ':''}Schermata del mockup</div><h2>${el?esc(el.titolo):'Nuova schermata'}</h2></div></div>
+    ${form.conflitto?`<div class="an-conf">${icon('help')}<div><b>Questa schermata è stata modificata altrove</b> (probabilmente da Claude in chat) dopo che l'hai aperta. Il tuo testo è ancora qui sotto.
+      <pre>${esc(JSON.stringify({titolo:form.conflitto.titolo, stato:form.conflitto.stato, appunti:form.conflitto.appunti||'', daDiscutere:form.conflitto.notaDiscussione||''}, null, 1))}</pre>
+      <div class="btns"><button class="btn primary" data-ed-forza>Salva comunque il mio</button><button class="btn" data-ed-prendi>Usa la versione attuale</button></div></div></div>`:''}
+    <form class="an-form" novalidate>
+      <div class="an-f"><label class="an-lab" for="mk_titolo">Schermata *</label><input id="mk_titolo" data-f="titolo" value="${esc(v.titolo)}" placeholder="Es. Agenda · settimana"></div>
+      ${el?`<div class="an-f"><label class="an-lab" for="mk_stato">Stato</label><select id="mk_stato" data-f="stato">${opz(stati, v.stato)}</select></div>
+      <div class="an-f"><label class="an-lab" for="mk_app">I tuoi appunti</label><textarea id="mk_app" data-f="appunti" rows="4" placeholder="Idee, dubbi, cose emerse parlando con il committente">${esc(v.appunti)}</textarea></div>
+      <div class="an-f an-disc"><label class="an-toggle"><input type="checkbox" data-f="discutere" ${v.discutere?'checked':''}> ${icon('sparkles')} Da discutere con Claude</label>
+        ${v.discutere?`<textarea data-f="notaDiscussione" rows="2" placeholder="Cosa vuoi chiarire?">${esc(v.notaDiscussione)}</textarea>`:''}</div>
+      <p class="an-muted">Giro, dispositivi e requisiti collegati li registra Claude in chat.</p>`:''}
+      <div class="btns an-ed-btns"><button class="btn primary" type="submit" data-ed-salva>Salva</button><button class="btn" type="button" data-ed-chiudi>Annulla</button>
+        ${el && el.stato!=='scartato'?`<button class="btn ghost danger" type="button" data-ed-scarta>Scarta…</button>`:''}</div>
+      <div class="an-scarta" hidden><input data-motivo placeholder="Perché la scarti? (resta nello storico)"><button class="btn" type="button" data-ed-scarta-ok>Conferma</button></div>
+    </form>
+    ${el && (el.storia||[]).length?`<h6>Storia</h6><ul class="an-storia">${el.storia.slice().reverse().map(s=>`<li>${esc(String(s.data).replace('T',' ').slice(0,16))} · ${esc(s.testo)}</li>`).join('')}</ul>`:''}`;
+}
+function leggiForm(){ ed.querySelectorAll('[data-f]').forEach(i=>{ form.val[i.dataset.f] = i.type==='checkbox' ? i.checked : i.value; }); }
+async function inviaForm(forza){
+  leggiForm();
+  const v = form.val;
+  if(!String(v.titolo).trim()){ avviso('Scrivi il nome della schermata', 'err'); return; }
+  const dati = form.id ? {titolo:v.titolo.trim(), stato:v.stato, appunti:v.appunti.trim(), discutere:!!v.discutere, notaDiscussione:v.discutere?String(v.notaDiscussione).trim():''} : {titolo:v.titolo.trim()};
+  const op = form.id ? {azione:'modifica', tipo:'schermate', id:form.id, base:forza?form.conflitto.aggiornato:form.base, dati} : {azione:'crea', tipo:'schermate', dati};
+  const btn = ed.querySelector('[data-ed-salva]'); if(btn){ btn.disabled = true; btn.textContent = 'Salvataggio…'; }
+  try{
+    const r = await salva(op);
+    if(r && r.conflitto){ form.conflitto = r.conflitto; disegnaEditor(); ed.scrollTop = 0; return; }
+    chiudiEditor(true);
+    avviso((op.azione==='crea'?'Creata ':'Salvata ')+r.id);
+    if(op.azione==='crea') location.hash = '#mockup/schermate/'+r.id;
+  }catch(e){ avviso(e.message, 'err'); if(btn){ btn.disabled = false; btn.textContent = 'Salva'; } }
+}
+ed.addEventListener('input', ()=>{ if(form) form.dirty = true; });
+ed.addEventListener('change', e=>{ if(form && e.target.matches('[data-f="discutere"]')){ leggiForm(); disegnaEditor(); } });
+ed.addEventListener('submit', e=>{ e.preventDefault(); inviaForm(false); });
+ed.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t || !form) return;
+  const d = t.dataset;
+  if('edChiudi' in d) return chiudiEditor();
+  if('edForza' in d) return inviaForm(true);
+  if('edPrendi' in d){ const id = form.id; chiudiEditor(true); return apriEditor(id); }
+  if('edScarta' in d){ const s = ed.querySelector('.an-scarta'); s.hidden = false; s.querySelector('input').focus(); return; }
+  if('edScartaOk' in d){
+    const m = ed.querySelector('[data-motivo]').value.trim(); if(!m){ avviso('Scrivi il motivo', 'err'); return; }
+    const op = {azione:'scarta', tipo:'schermate', id:form.id, base:form.base, motivo:m};
+    salva(op).then(r=>{ if(r && r.conflitto){ form.conflitto = r.conflitto; disegnaEditor(); return; } chiudiEditor(true); avviso('Scartata '+op.id); }).catch(er=>avviso(er.message,'err'));
+  }
+});
+overlay.addEventListener('click', ()=>{ if(form) chiudiEditor(); });
+addEventListener('keydown', e=>{ if(e.key==='Escape' && form){ e.stopImmediatePropagation(); chiudiEditor(); } }, true);
+
+/* ---------- azioni nella sezione ---------- */
+main.addEventListener('click', async e=>{
+  const a = e.target.closest('[data-mk-giro],[data-mk-stato]');
+  if(a){ filtro.giro = a.dataset.mkGiro||''; filtro.stato = a.dataset.mkStato||''; return; } // poi segue il collegamento a #mockup/schermate
+  const t = e.target.closest('button'); if(!t) return;
+  const d = t.dataset;
+  if('mkNuova' in d) return apriEditor(null);
+  if(d.mkModifica) return apriEditor(d.mkModifica);
+  if(d.mkFatto){ const el = X.schermate.find(x=>x.id===d.mkFatto); if(!el) return;
+    try{ const r = await salva({azione:'modifica', tipo:'schermate', id:el.id, base:el.aggiornato, dati:{discutere:false, notaDiscussione:''}});
+      if(r&&r.conflitto) avviso('Schermata cambiata nel frattempo: riprova','err'); else avviso(el.id+' tolta da "da discutere"'); }catch(er){ avviso(er.message,'err'); } }
+  if(d.mkSalvaNota){
+    const n = X.note.find(x=>x.id===d.mkSalvaNota), box = t.closest('[data-nota]'); if(!n||!box) return;
+    const esito = box.querySelector('[data-mk-esito]').value, motivo = box.querySelector('[data-mk-motivo]').value.trim();
+    if(esito==='non_si_fa' && !motivo){ avviso('Per "Non si fa" scrivi il motivo', 'err'); box.querySelector('[data-mk-motivo]').focus(); return; }
+    t.disabled = true;
+    try{
+      const r = await salva({azione:'modifica', tipo:'note', id:n.id, base:n.aggiornato, dati:{esito, motivo}});
+      if(r&&r.conflitto){ avviso('Nota cambiata nel frattempo: controlla e riprova','err'); ridisegna(); } else avviso('Esito salvato su '+n.id);
+    }catch(er){ avviso(er.message,'err'); t.disabled = false; }
+  }
+});
+main.addEventListener('change', e=>{
+  const f = e.target.dataset && e.target.dataset.mkF; if(!f) return;
+  filtro[f] = e.target.value; ridisegna();
+});
+
+/* ---------- riquadro nella home ---------- */
+function riquadroHome(corrente){
+  const av = avanzamento(), g = giroInCorso();
+  return `<div class="card an-home reveal${corrente?'':' piccolo'}">
+    <div class="an-home-ic">${icon('devices')}</div>
+    <div class="an-home-t"><b>Fase 5 · Mockup ${(G.fasi.find(x=>x.id==='F5')||{}).stato==='completata'?'completata':'in corso'}</b><span>${g?esc(g.id)+' '+(STATI_GIRO[g.stato]||'').toLowerCase()+' · ':''}${av.approvate} schermate approvate su ${av.tot} · ${noteDaValutare().length} note da valutare · ${daDiscutere().length} da discutere</span>
+      ${corrente?`<div class="an-bar"><i style="width:${av.pct}%"></i></div>`:''}</div>
+    <button class="btn${corrente?' primary':''}" data-vai-sezione="mockup">${icon('devices')}<span>Apri il mockup</span></button></div>`;
+}
+
+/* ---------- registrazione e dati sempre freschi (Claude modifica mockup.js in chat, le note arrivano con lo script) ---------- */
+GS.registra({id:'mockup', nome:'Mockup', fase:'F5', main,
   prepara: async ()=>{ if(form) chiudiEditor(true); await carica(); scheletro(); },
   apri, mostrata: moveInd,
   chiudi: ()=>{ if(form) chiudiEditor(true); },
