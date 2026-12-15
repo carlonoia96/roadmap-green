@@ -952,6 +952,7 @@ span.an-cella{display:inline-block;cursor:default}
 
 /* ---------- sezione Mockup (Fase 5) ---------- */
 .an-badge.mk-st-da_fare,.an-badge.mk-es-da_valutare,.an-badge.mk-gi-in_preparazione{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent);border-color:transparent}
+.an-badge.mk-st-pronta,.an-badge.mk-gi-pronto{color:#8b5cf6;background:color-mix(in srgb,#8b5cf6 13%,transparent);border-color:transparent}
 .an-badge.mk-st-in_prova,.an-badge.mk-gi-in_prova,.an-badge.mk-es-domanda_al_committente{color:var(--info);background:color-mix(in srgb,var(--info) 13%,transparent);border-color:transparent}
 .an-badge.mk-st-da_correggere,.an-badge.mk-es-non_si_fa{color:var(--danger);background:color-mix(in srgb,var(--danger) 11%,transparent);border-color:transparent}
 .an-badge.mk-st-approvata,.an-badge.mk-es-corretta,.an-badge.mk-gi-chiuso{color:var(--accent);background:var(--accent-soft);border-color:transparent}
@@ -965,7 +966,8 @@ span.an-cella{display:inline-block;cursor:default}
 .mk-senza{padding:14px 16px}
 .mk-scheda,.mk-nota{padding:16px 18px;min-width:0}
 .mk-filtri{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.mk-filtri label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.mk-filtri label{min-width:0;max-width:100%;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.mk-filtri select{min-width:0}
 .mk-filtri select,.mk-esito select,.mk-esito input{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);max-width:100%}
 .mk-testo{margin:10px 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--surface-2);border-radius:0 12px 12px 0;font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
 .mk-esito{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
@@ -1462,8 +1464,8 @@ const fs = require('fs');
 const base = require('./analisi-store');
 const { ErroreAnalisi, applicaTipo } = base;
 
-const STATI_SCHERMATA = ['da_fare', 'in_prova', 'da_correggere', 'approvata', 'scartato'];
-const STATI_GIRO = ['in_preparazione', 'in_prova', 'chiuso'];
+const STATI_SCHERMATA = ['da_fare', 'pronta', 'in_prova', 'da_correggere', 'approvata', 'scartato'];
+const STATI_GIRO = ['in_preparazione', 'pronto', 'in_prova', 'chiuso'];
 const ESITI = ['da_valutare', 'corretta', 'non_si_fa', 'domanda_al_committente'];
 const TIPI = {
   schermate: {
@@ -5137,8 +5139,8 @@ const main = $('#mockup'), overlay = $('#overlay');
 if(!main) return;
 
 /* ---------- dati ---------- */
-const STATI = {da_fare:'Da fare', in_prova:'In prova', da_correggere:'Da correggere', approvata:'Approvata', scartato:'Scartata'};
-const STATI_GIRO = {in_preparazione:'In preparazione', in_prova:'In prova', chiuso:'Chiuso'};
+const STATI = {da_fare:'Da fare', pronta:'Pronta', in_prova:'In prova', da_correggere:'Da correggere', approvata:'Approvata', scartato:'Scartata'};
+const STATI_GIRO = {in_preparazione:'In preparazione', pronto:'Pronto', in_prova:'In prova', chiuso:'Chiuso'};
 const ESITI = {da_valutare:'Da valutare', corretta:'Corretta', non_si_fa:'Non si fa', domanda_al_committente:'Domanda al committente'};
 const TIPI_NOTA = {errore:'Errore', idea:'Idea', domanda:'Domanda'};
 const DISP = {telefono:'Telefono', tablet:'Tablet', computer:'Computer'};
@@ -5196,7 +5198,7 @@ function avviso(msg, tipo){
 }
 function avanzamento(){
   const l = attive(), n = s => l.filter(x=>x.stato===s).length;
-  return {tot:l.length, fare:n('da_fare'), prova:n('in_prova'), correggere:n('da_correggere'), approvate:n('approvata'), pct:l.length?Math.round(n('approvata')/l.length*100):0};
+  return {tot:l.length, fare:n('da_fare'), pronte:n('pronta'), prova:n('in_prova'), correggere:n('da_correggere'), approvate:n('approvata'), pct:l.length?Math.round(n('approvata')/l.length*100):0};
 }
 
 /* ---------- riferimenti cliccabili ---------- */
@@ -5264,7 +5266,7 @@ function testata(){
   const p = $('#mkPct'); if(p) p.textContent = av.pct+'%';
   const st = [
     {l:'Schermate approvate', v:av.approvate, ic:'check', c:'#16a34a', to:'schermate'},
-    {l:'In prova', v:av.prova, ic:'gauge', c:'#0ea5e9', to:'schermate'},
+    av.prova || !av.pronte ? {l:'In prova', v:av.prova, ic:'gauge', c:'#0ea5e9', to:'schermate'} : {l:'Pronte da provare', v:av.pronte, ic:'devices', c:'#8b5cf6', to:'schermate'},
     {l:'Note da valutare', v:noteDaValutare().length, ic:'bell', c:'#f59e0b', to:'note'},
     {l:'Da discutere', v:daDiscutere().length, ic:'sparkles', c:'#ec4899', to:'discutere'}
   ];
@@ -5326,10 +5328,10 @@ function vPanoramica(){
         <div class="an-parte-ft"><span class="an-badge mk-gi-${esc(g.stato)}">${STATI_GIRO[g.stato]||esc(g.stato)}</span><span class="an-badge">${sc.length} schermate</span>${g.versione?`<span class="an-badge">${esc(g.versione)}</span>`:''}${g.consegnato?`<span class="an-badge">consegnato ${G.fmtDate(g.consegnato)}</span>`:''}</div>
         ${chips(g.requisiti)}</div>`; }).join('')}</div>` : vuotoBox('Nessun giro registrato.')}
     <div class="section-head" style="margin-top:28px"><div><h3>Schermate per stato</h3><p>${av.tot} schermate non scartate.</p></div></div>
-    <div class="card mk-stati reveal">${['da_fare','in_prova','da_correggere','approvata'].map(s=>`<a href="#mockup/schermate" data-mk-stato="${s}" class="mk-stato mk-st-${s}"><b>${attive().filter(x=>x.stato===s).length}</b><span>${STATI[s]}</span></a>`).join('')}</div>
+    <div class="card mk-stati reveal">${['da_fare','pronta','in_prova','da_correggere','approvata'].map(s=>`<a href="#mockup/schermate" data-mk-stato="${s}" class="mk-stato mk-st-${s}"><b>${attive().filter(x=>x.stato===s).length}</b><span>${STATI[s]}</span></a>`).join('')}</div>
     <div class="section-head" style="margin-top:28px"><div><h3>Note del committente</h3><p>${nd ? nd+' da valutare.' : 'Nessuna nota da valutare.'}</p></div>
       <div class="btns"><a class="btn" href="#mockup/note">${icon('bell')}<span>Apri le note</span></a></div></div>
-    <div class="section-head" style="margin-top:28px"><div><h3>Requisiti della v1 senza schermata</h3><p>Requisiti che nessuna schermata del mockup ancora mostra: servono ai giri successivi.</p></div></div>
+    <div class="section-head" style="margin-top:28px"><div><h3>Requisiti della v1 senza schermata</h3><p>Requisiti che nessuna schermata del mockup mostra: ancora da fare, oppure cose che non sono una schermata (prove, caricamento dei dati, dimensioni).</p></div></div>
     <div class="card reveal mk-senza">${senza.length ? `<div class="an-chips">${senza.map(r=>chip(r.id)).join('')}</div>` : '<span class="an-muted">Tutti i requisiti della v1 hanno almeno una schermata.</span>'}</div>`;
 }
 function schedaSchermata(s, k){
